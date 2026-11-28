@@ -1,6 +1,5 @@
 ====================================================================================================
                           crt-geom-deluxe  Quick Reference & Tuning Guide                           
-                   Preset: crt-geom-deluxe.cgp   |   FBNeo DX11 & RetroArch slang                   
 ====================================================================================================
 
 I. Parameter Quick Reference (30 params; defaults aligned across cgp / slangp / shaders)
