@@ -21,7 +21,7 @@ I. Parameter Quick Reference (30 params; defaults aligned across cgp / slangp / 
   ■ Halation & Glow
   halation                    0.1 0~0.3         0.01  Halation glow amplitude
   halation_width              0.5 0.1~4          0.1  Halation blur radius
-  pixel_glow                  0.2 0~1           0.05  Pixel center phosphor glow
+  pixel_glow                  0.0 0~1           0.05  Pixel center phosphor glow
 
   ■ Geometry & Curvature
   curvature_enable              1 0~1              1  Screen curvature enable
@@ -106,6 +106,7 @@ V. Active Values & Sources
     equal).
   - Names use snake_case; standard abbreviations (CRT, NTSC, IRE, K, gamma, halation, phosphor) are
     kept.
-  - pixel_glow: suppresses Lanczos2 negative lobes and redistributes the energy as 60% center + 20%
-    left + 20% right (brightness unchanged); vertical bleed stays subtle (max 8%).
+  - pixel_glow: suppresses the Lanczos2 negative lobes in proportion to its own value (the rest,
+    1 - value, is kept) and redistributes the suppressed energy as 60% center + 20% left + 20%
+    right (brightness unchanged); vertical bleed stays subtle (max 8%).
 ====================================================================================================
