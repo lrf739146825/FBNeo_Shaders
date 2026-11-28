@@ -1,67 +1,66 @@
 //File crt-geom-deluxe.cg
 
-#pragma parameter mask_type            "Mask Pattern"                   1.0    1.0     24.0   1.0
-#pragma parameter aperture_strength    "Shadow mask strength"           0.4    0.0     1.0    0.05
-#pragma parameter aperture_brightboost "Shadow mask brightness boost"   0.4    0.0     1.0    0.05
-#pragma parameter CRTgamma             "Gamma of simulated CRT"         2.4    0.7     4.0    0.05
-#pragma parameter halation             "Halation amplitude"             0.1    0.0     0.3    0.01
-#pragma parameter width                "Halation blur width"            2.0    0.1     4.0    0.1
-#pragma parameter curvature            "Enable Curvature"               1.0    0.0     1.0    1.0
-#pragma parameter R                    "Radius of curvature"            3.5    0.5     10.0   0.1
-#pragma parameter d                    "Distance to screen"             2.0    0.1     10.0   0.1
-#pragma parameter angle_x              "Tilt X"                         0.0    -1.0    1.0    0.01
-#pragma parameter angle_y              "Tilt Y"                         0.0    -1.0    1.0    0.01
-#pragma parameter cornersize           "Rounded corner size"            0.01   0.00    0.10   0.01
-#pragma parameter cornersmooth         "Border smoothness"              1000.0 100.0   2000.0 100.0
-#pragma parameter overscan_x           "Overscan X"                     1.0    0.8     1.2    0.005
-#pragma parameter overscan_y           "Overscan Y"                     1.0    0.8     1.2    0.005
-#pragma parameter monitorgamma         "Gamma of output display"        2.2    0.7     4.0    0.05
-#pragma parameter aspect_x             "Aspect ratio X"                 1.0    0.3     1.0    0.01
-#pragma parameter aspect_y             "Aspect ratio Y"                 0.75   0.3     1.0    0.01
-#pragma parameter scanline_weight      "CRTGeom Scanline Weight"        0.3    0.1     0.5    0.01
-#pragma parameter geom_lum             "CRTGeom Luminance"              0.0    0.0     1.0    0.01
-#pragma parameter interlace_detect     "CRTGeom Interlacing Simulation" 1.0    0.0     1.0    1.0
-#pragma parameter phosphor_power       "Phosphor decay power"           1.2    0.5     3.0    0.05
-#pragma parameter phosphor_amplitude   "Phosphor persistence amplitude" 0.04   0.0     0.2    0.01
-#pragma parameter saturation           "Color saturation"               1.0    0.0     2.0    0.05
-#pragma parameter NTSCintensity        "NTSC Color intensity"           0.0    0.0     1.0    0.1
-#pragma parameter BLK                  "Black Level (IRE)"              0.0    -7.5    7.5    0.5
-#pragma parameter EXPOSURE             "Exposure"                       1.0    0.1     2.0    0.05
-#pragma parameter CT                   "Color Temperature Adjust (K)"   0.0    -2800.0 2800.0 100.0
-#pragma parameter motion_blur          "Motion blur (frame blend)"      0.0    0.0     1.0    1.0
-#pragma parameter pixel_glow           "Pixel center glow / edge soft"  0.5    0.0     1.0    0.05
+#pragma parameter mask_pattern         "Mask Pattern (1-24)"            1.0    1.0     24.0   1.0
+#pragma parameter mask_strength        "Mask Triad Darkness"            0.4    0.0     1.0    0.05
+#pragma parameter mask_brightboost     "Mask Triad Brightness Boost"    0.5    0.0     1.0    0.05
+#pragma parameter crt_gamma            "CRT Input Gamma"                2.2    0.7     4.0    0.05
+#pragma parameter halation             "Halation Glow Amplitude"        0.1    0.0     0.3    0.01
+#pragma parameter halation_width       "Halation Blur Radius"           0.5    0.1     4.0    0.1
+#pragma parameter curvature_enable     "Screen Curvature Enable"        1.0    0.0     1.0    1.0
+#pragma parameter curvature_radius     "Curvature Radius (R)"           3.5    0.5     10.0   0.1
+#pragma parameter view_distance        "View Distance (d)"              2.0    0.1     10.0   0.1
+#pragma parameter tilt_x               "Screen Tilt X"                  0.0    -1.0    1.0    0.01
+#pragma parameter tilt_y               "Screen Tilt Y"                  0.0    -1.0    1.0    0.01
+#pragma parameter corner_radius        "Rounded Corner Radius"          0.01   0.00    0.10   0.01
+#pragma parameter corner_smooth        "Rounded Edge Smoothness"        1000.0 100.0   2000.0 100.0
+#pragma parameter overscan_x           "Horizontal Overscan"            1.0    0.8     1.2    0.005
+#pragma parameter overscan_y           "Vertical Overscan"              1.0    0.8     1.2    0.005
+#pragma parameter display_gamma        "Display Output Gamma"           2.2    0.7     4.0    0.05
+#pragma parameter aspect_x             "Pixel Aspect Ratio X"           1.0    0.3     1.0    0.01
+#pragma parameter aspect_y             "Pixel Aspect Ratio Y"           0.75   0.3     1.0    0.01
+#pragma parameter scanline_weight      "Scanline Darkening Weight"      0.3    0.1     0.5    0.01
+#pragma parameter crt_luminance        "CRT Peak Luminance"             0.85   0.0     1.0    0.01
+#pragma parameter interlace_sim        "Interlace Simulation Enable"    1.0    0.0     1.0    1.0
+#pragma parameter phosphor_decay       "Phosphor Decay Exponent"        2.2    0.5     3.0    0.05
+#pragma parameter phosphor_persistence "Phosphor Persistence Amplitude" 0.02   0.0     0.2    0.01
+#pragma parameter color_saturation     "Color Saturation"               1.0    0.0     2.0    0.05
+#pragma parameter ntsc_chroma          "NTSC Chroma Intensity"          0.8    0.0     1.0    0.1
+#pragma parameter black_level_ire      "Black Level (IRE)"              1.0    -7.5    7.5    0.5
+#pragma parameter exposure             "Image Exposure Gain"            1.0    0.1     2.0    0.05
+#pragma parameter color_temp_k         "Color Temperature Offset (K)"   1000.0 -2800.0 2800.0 100.0
+#pragma parameter motion_blur          "Motion Blur (Frame Blend)"      0.0    0.0     1.0    1.0
+#pragma parameter pixel_glow           "Pixel Center Phosphor Glow"     0.2    0.0     1.0    0.05
 
-uniform float mask_type            = 1.0;
-uniform float aperture_strength    = 0.4;
-uniform float aperture_brightboost = 0.4;
-uniform float CRTgamma             = 2.4;
+uniform float mask_pattern         = 1.0;
+uniform float mask_strength        = 0.4;
+uniform float mask_brightboost     = 0.5;
+uniform float crt_gamma            = 2.2;
 uniform float halation             = 0.1;
-uniform float width                = 2.0;
-uniform float curvature            = 1.0;
-uniform float R                    = 3.5;
-uniform float d                    = 2.0;
-uniform float angle_x              = 0.0;
-uniform float angle_y              = 0.0;
-uniform float cornersize           = 0.01;
-uniform float cornersmooth         = 1000.0;
+uniform float halation_width       = 0.5;
+uniform float curvature_enable     = 1.0;
+uniform float curvature_radius     = 3.5;
+uniform float view_distance        = 2.0;
+uniform float tilt_x               = 0.0;
+uniform float tilt_y               = 0.0;
+uniform float corner_radius        = 0.01;
+uniform float corner_smooth        = 1000.0;
 uniform float overscan_x           = 1.0;
 uniform float overscan_y           = 1.0;
-uniform float monitorgamma         = 2.2;
+uniform float display_gamma        = 2.2;
 uniform float aspect_x             = 1.0;
 uniform float aspect_y             = 0.75;
 uniform float scanline_weight      = 0.3;
-uniform float geom_lum             = 0.0;
-uniform float interlace_detect     = 1.0;
-uniform float phosphor_power       = 1.2;
-uniform float phosphor_amplitude   = 0.04;
-uniform float saturation           = 1.0;
-uniform float NTSCintensity        = 0.0;
-uniform float BLK                  = 0.0;
-uniform float EXPOSURE             = 1.0;
-uniform float CT                   = 0.0;
+uniform float crt_luminance        = 0.85;
+uniform float interlace_sim        = 1.0;
+uniform float phosphor_decay       = 2.2;
+uniform float phosphor_persistence = 0.02;
+uniform float color_saturation     = 1.0;
+uniform float ntsc_chroma          = 0.8;
+uniform float black_level_ire      = 1.0;
+uniform float exposure             = 1.0;
+uniform float color_temp_k         = 1000.0;
 uniform float motion_blur          = 0.0;
-uniform float pixel_glow           = 0.5;
-
+uniform float pixel_glow           = 0.2;
 
 struct input
 {
@@ -85,6 +84,9 @@ sampler2D PREV1 : TEXUNIT2;
 sampler2D PREV2 : TEXUNIT3;
 sampler2D PREV3 : TEXUNIT4;
 sampler2D PREV4 : TEXUNIT5;
+
+const vec3 ZERO3 = vec3(0.0, 0.0, 0.0);
+const vec3 ONE3  = vec3(1.0, 1.0, 1.0);
 
 out_vertex main_vertex
 (
@@ -114,8 +116,6 @@ vec3 NTSCtoSRGB(vec3 c)
     -0.9692660,  1.8760108,  0.0415560,
      0.0556434, -0.2040259,  1.0572252);
 
-  const vec3 ZERO3 = vec3(0.0, 0.0, 0.0);
-  const vec3 ONE3  = vec3(1.0, 1.0, 1.0);
   const vec3 GAMMA_DECODE = vec3(2.2, 2.2, 2.2);
   const vec3 GAMMA_ENCODE = vec3(1.0/2.2, 1.0/2.2, 1.0/2.2);
 
@@ -499,12 +499,12 @@ vec3 mask_weights_alpha(vec2 coord, float mask_intensity, int phosphor_layout, o
   else return weights;
 }
 
-// screen curvature
+// screen curvature geometry (non-linear ray-sphere intersection)
 float intersect(vec2 xy, vec2 sinangle, vec2 cosangle)
 {
-  float A = dot(xy,xy) + d*d;
-  float B = 2.0*(R*(dot(xy,sinangle) - d*cosangle.x*cosangle.y) - d*d);
-  float C = d*d + 2.0*R*d*cosangle.x*cosangle.y;
+  float A = dot(xy,xy) + view_distance*view_distance;
+  float B = 2.0*(curvature_radius*(dot(xy,sinangle) - view_distance*cosangle.x*cosangle.y) - view_distance*view_distance);
+  float C = view_distance*view_distance + 2.0*curvature_radius*view_distance*cosangle.x*cosangle.y;
   return (-B-sqrt(B*B-4.0*A*C))/(2.0*A);
 }
 
@@ -512,8 +512,8 @@ vec2 bkwtrans(vec2 xy, vec2 sinangle, vec2 cosangle)
 {
   float c = intersect(xy, sinangle, cosangle);
   vec2 pt = vec2(c)*xy;
-  pt -= vec2(-R)*sinangle;
-  pt /= vec2(R);
+  pt -= vec2(-curvature_radius)*sinangle;
+  pt /= vec2(curvature_radius);
   vec2 tang = sinangle/cosangle;
   vec2 poc = pt/cosangle;
   float A = dot(tang,tang)+1.0;
@@ -521,22 +521,22 @@ vec2 bkwtrans(vec2 xy, vec2 sinangle, vec2 cosangle)
   float C = dot(poc,poc)-1.0;
   float a = (-B+sqrt(B*B-4.0*A*C))/(2.0*A);
   vec2 uv = (pt-a*sinangle)/cosangle;
-  float r = max(abs(R*acos(a)), 1e-5);
-  return uv*r/sin(r/R);
+  float r = max(abs(curvature_radius*acos(a)), 1e-5);
+  return uv*r/sin(r/curvature_radius);
 }
 
 vec2 fwtrans(vec2 uv, vec2 sinangle, vec2 cosangle)
 {
   float r = max(abs(sqrt(dot(uv,uv))), 1e-5);
-  uv *= sin(r/R)/r;
-  float x = 1.0-cos(r/R);
-  float D = d/R + x*cosangle.x*cosangle.y+dot(uv,sinangle);
-  return d*(uv*cosangle-x*sinangle)/D;
+  uv *= sin(r/curvature_radius)/r;
+  float x = 1.0-cos(r/curvature_radius);
+  float D = view_distance/curvature_radius + x*cosangle.x*cosangle.y+dot(uv,sinangle);
+  return view_distance*(uv*cosangle-x*sinangle)/D;
 }
 
 vec3 maxscale(vec2 sinangle, vec2 cosangle)
 {
-  vec2 c = bkwtrans(-R*sinangle/(1.0 + R/d*cosangle.x*cosangle.y), sinangle, cosangle);
+  vec2 c = bkwtrans(-curvature_radius*sinangle/(1.0 + curvature_radius/view_distance*cosangle.x*cosangle.y), sinangle, cosangle);
   vec2 a = vec2(0.5,0.5)*vec2(aspect_x, aspect_y);
   vec2 lo = vec2(fwtrans(vec2(-a.x,c.y), sinangle, cosangle).x,
                  fwtrans(vec2(c.x,-a.y), sinangle, cosangle).y)/vec2(aspect_x, aspect_y);
@@ -558,10 +558,10 @@ float corner(vec2 coord)
   vec2 ovs = vec2(overscan_x, overscan_y);
   coord = (coord - vec2(0.5)) * ovs + vec2(0.5);
   coord = min(coord, vec2(1.0)-coord) * vec2(aspect_x, aspect_y);
-  vec2 cdist = vec2(cornersize);
+  vec2 cdist = vec2(corner_radius);
   coord = (cdist - min(coord,cdist));
   float dist = sqrt(dot(coord,coord));
-  return clamp((max(cdist.x,1e-3)-dist)*cornersmooth,0.0, 1.0);
+  return clamp((max(cdist.x,1e-3)-dist)*corner_smooth,0.0, 1.0);
 }
 
 // scanline beam profile
@@ -577,7 +577,7 @@ vec4 scanlineWeights(float distance, vec4 color)
   vec4 t = weights * inversesqrt(HALF*wid);
   vec4 e = exp(-pow(t, wid));
   vec4 den = PT6 + PT2*wid;
-  return (geom_lum + 1.4) * e / den;
+  return (crt_luminance + 1.4) * e / den;
 }
 
 // sample + gamma-decode a pass texture.
@@ -587,7 +587,7 @@ vec4 TEX2D_sampler(vec2 c, vec2 tex_ratio, sampler2D samp)
 {
   vec2 underscan = step(vec2(0.0,0.0),c) * step(vec2(0.0,0.0),vec2(1.0,1.0)-c);
   vec4 col = tex2D(samp, vec2(c.x*tex_ratio.x, c.y*tex_ratio.y));
-  return vec4(pow(col.rgb, vec3(CRTgamma)) * (underscan.x*underscan.y), col.a);
+  return vec4(pow(col.rgb, vec3(crt_gamma)) * (underscan.x*underscan.y), col.a);
 }
 
 vec4 TEX2D(vec2 c, vec2 tex_ratio)
@@ -597,12 +597,12 @@ vec4 TEX2D(vec2 c, vec2 tex_ratio)
 
 vec3 texblur(vec2 c, vec2 tex_ratio)
 {
-  vec3 col = pow(tex2D(decal, vec2(c.x*tex_ratio.x, c.y*tex_ratio.y)).rgb, vec3(CRTgamma));
-  // blur radius relative to a 320-pixel reference width (original crt-geom convention)
-  float w = width / 320.0;
+  vec3 col = pow(tex2D(decal, vec2(c.x*tex_ratio.x, c.y*tex_ratio.y)).rgb, vec3(crt_gamma));
+  // blur radius in source-pixel units, halation_width normalised to 320px source width
+  float w = halation_width / 320.0;
   c = min(c, vec2(1.0,1.0)-c) * vec2(aspect_x, aspect_y) * vec2(1.0/w, 1.0/w);
   vec2 e2c = exp(-c*c);
-  // erf approximation: convolution of a gaussian with a step
+  // erf approximation: smooth falloff to zero at screen edges
   c = (step(vec2(0.0,0.0),c)-vec2(0.5,0.5)) * sqrt(vec2(1.0,1.0)-e2c) * (vec2(1.0,1.0) + vec2(0.1749,0.1749)*e2c) + vec2(0.5,0.5);
   return col * vec3( c.x * c.y );
 }
@@ -620,18 +620,18 @@ float4 main_fragment
   vec2 TextureSize = vec2(IN.video_size.x, IN.video_size.y);
   // output pixel grid (IN.output_size) is used for mask subpixel tiling only
 
-  // curvature constants derived from tilt angles (uniform-only, HLSL hoists to constant loads)
-  const vec2 v_ang      = vec2(angle_x, angle_y);
-  const vec2 v_sinangle = vec2(sin(v_ang.x), sin(v_ang.y));
-  const vec2 v_cosangle = vec2(cos(v_ang.x), cos(v_ang.y));
-  const vec3 v_stretch  = maxscale(v_sinangle, v_cosangle);
+  // curvature precomputed values derived from tilt angles (uniform-dependent, HLSL will hoist)
+  vec2 v_ang      = vec2(tilt_x, tilt_y);
+  vec2 v_sinangle = vec2(sin(v_ang.x), sin(v_ang.y));
+  vec2 v_cosangle = vec2(cos(v_ang.x), cos(v_ang.y));
+  vec3 v_stretch  = maxscale(v_sinangle, v_cosangle);
   // interlace detect: only for true interlaced sources (>=400 lines)
-  vec2 ilfac = vec2(1.0, clamp(floor(IN.video_size.y/(int(interlace_detect + 0.5) == 1 ? 400.0 : 1000.0)), 1.0, 2.0));
+  vec2 ilfac = vec2(1.0, clamp(floor(IN.video_size.y/(int(interlace_sim + 0.5) == 1 ? 400.0 : 1000.0)), 1.0, 2.0));
   vec2 v_one = vec2(ilfac.x/TextureSize.x, ilfac.y/TextureSize.y);
 
   // texel coordinates of the active pixel
   vec2 xy;
-  if (int(curvature + 0.5) == 1)
+  if (int(curvature_enable + 0.5) == 1)
     xy = transform(v_texCoord, v_stretch, v_sinangle, v_cosangle);
   else
     xy = vec2((v_texCoord.x-0.5)/overscan_x+0.5, (v_texCoord.y-0.5)/overscan_y+0.5);
@@ -665,16 +665,26 @@ float4 main_fragment
   coeffs = 2.0 * s_coeffs * sin(coeffs * 0.5) / (coeffs * coeffs);
   coeffs /= dot(coeffs, ONE4);
 
-  // Pixel-center glow / edge softening (reuses the 4 Lanczos taps, zero extra samples):
-  //   dc       = distance to nearest source-texel centre (0..0.5)
-  //   edge_mix = 0 at texel centre -> pure Lanczos impulse, no luminance loss
-  //            = pixel_glow at edge -> blend in the soft (tent) kernel
-  //   soft kernel = 4-tap bilinear tent, unit-sum, so mixing stays unit-sum.
-  float bx = uv_ratio.x;
-  float dc = min(bx, 1.0 - bx);
-  float edge_mix = pixel_glow * (2.0 * dc);
-  vec4 soft_coeffs = vec4(0.0, 1.0 - bx, bx, 0.0);
-  coeffs = mix(coeffs, soft_coeffs, edge_mix);
+  // Pixel-center glow (reuses existing 4 taps, zero extra samples, numerically stable):
+  //   pixel_glow=0 -> pure Lanczos2 (sharp, exactly baseline4 behaviour, zero changes)
+  //   pixel_glow>0 -> suppresses Lanczos negative lobes proportionally, redistributes
+  //                  suppressed energy to center + adjacent taps for positive CRT glow spill,
+  //                  no negative lobes at full strength, total energy preserved
+  if (pixel_glow > 0.001) {
+    // Separate positive and negative components of the Lanczos kernel
+    vec4 coeffs_pos = max(coeffs, vec4(0.0));
+    vec4 coeffs_neg = coeffs_pos - coeffs;
+    float neg_energy = dot(coeffs_neg, ONE4);
+
+    // Redistribute suppressed negative-lobe energy to center + adjacent taps:
+    // 60% to central tap, 20% each to left/right immediate neighbours (rewrite 0.6 as 3*0.2)
+    float neg_side = 0.2 * neg_energy;
+    vec4 spill = vec4(neg_side, 3.0 * neg_side, neg_side, 0.0);
+    coeffs = coeffs_pos + pixel_glow * spill;
+
+    // Renormalise to preserve total energy (sum = 1, no brightness change)
+    coeffs /= dot(coeffs, ONE4);
+  }
 
   // vertical sampling: two rows (current + next) in native source-pixel distance
   float y_0  = xy.y;                    // current source row
@@ -712,6 +722,17 @@ float4 main_fragment
   vec4 weights  = BEAM_W(uv_ratio.y,        col);
   vec4 weights2 = BEAM_W(1.0 - uv_ratio.y,  col2);
 
+  // Vertical glow spill: positive energy bleed between adjacent scanlines,
+  // symmetrical, unit-sum, so overall brightness stays constant.
+  // Only active when pixel_glow > 0; zero changes when glow is off.
+  if (pixel_glow > 0.001) {
+    float v_spill = 0.08 * pixel_glow;  // max 8% spill between rows at glow=1
+    float v_keep = 1.0 - v_spill;
+    vec4 w_save = weights;
+    weights  = weights  * v_keep + weights2 * v_spill;
+    weights2 = weights2 * v_keep + w_save   * v_spill;
+  }
+
   // two-row beam weighting (unnormalised): keeps scanlines crisp on flat colour blocks
   vec3 mul_res = (col * weights + col2 * weights2).rgb;
   #undef BEAM_W
@@ -725,22 +746,22 @@ float4 main_fragment
   // shadow mask tiled on the output pixel grid (physical screen pixels, no scaling)
   float alpha;
   vec2 mask_coord = v_texCoord * IN.output_size;
-  vec4 mask = vec4(mask_weights_alpha(mask_coord, 1., int(mask_type + 0.5), alpha), 1.0);
+  vec4 mask = vec4(mask_weights_alpha(mask_coord, 1., int(mask_pattern + 0.5), alpha), 1.0);
   mask.a = alpha;
 
   // mask darkening from native texel size
   vec2 tex_size1 = IN.output_size / IN.video_size;
   float nbright = (255.0 - 255.0*mask.a);
-  // No upper clamp: fbright is ~8-16 on an upscaled output and the mask's
-  // bright-subpixel compensation depends on its magnitude. Clamping it to 1.0
-  // collapses chi to mul_res and nullifies the aperture_brightboost path.
+  // No upper clamp: fbright is proportional to output/source pixel ratio
+  // (~5-100 depending on scale) and mask brightboost depends on its magnitude.
+  // Clamping it to 1.0 collapses chi to mul_res and nullifies mask_brightboost.
   float fbright = max(nbright / max(tex_size1.x * tex_size1.y, 1.0), 1e-4);
   // average darkening factor of the mask
-  float ap_base = 1.0 - aperture_strength * (1.0 - aperture_brightboost);
+  float ap_base = 1.0 - mask_strength * (1.0 - mask_brightboost);
   float aperture_average = mix(ap_base, 1.0, fbright);
   // colour of the dark/bright mask pixels (kept scalar: multiplied against vec3s)
-  float ap_dark   = 1.0 - aperture_strength;
-  float ap_bright = aperture_strength * aperture_brightboost;
+  float ap_dark   = 1.0 - mask_strength;
+  float ap_bright = mask_strength * mask_brightboost;
   vec3 clow = ap_dark * mul_res + ap_bright * mul_res * mul_res;
   float ifbright = 1.0 / fbright;
   float ifb_sub1 = ifbright - 1.0;
@@ -752,17 +773,17 @@ float4 main_fragment
   vec3 cout;                                 // encoded once, at the very end
 
   // phosphor afterglow: FIR tail over PREV1..PREV4, weight = amplitude * k^(-power)
-  if (phosphor_amplitude > 0.001) {
+  if (phosphor_persistence > 0.001) {
     vec2 xy_prev = xy;                                  // reuse main-frame pixel grid
 
     // reuse the shadow mask & aperture already computed for this pixel
     vec3 wmask = mask.rgb;
 
     vec3 tail = vec3(0.0, 0.0, 0.0);
-    float amp = phosphor_amplitude;
+    float amp = phosphor_persistence;
 
     // per-frame decay k^(-power) for k = 2,3,4,5, computed with one vectorised pow
-    vec4 decv = amp * pow(vec4(2.0, 3.0, 4.0, 5.0), vec4(-phosphor_power));
+    vec4 decv = amp * pow(vec4(2.0, 3.0, 4.0, 5.0), vec4(-phosphor_decay));
 
     // History afterglow: 1 tap per frame at the main-beam centre. The 4-frame
     // temporal FIR already blurs enough; no spatial bilinear needed.
@@ -784,36 +805,36 @@ float4 main_fragment
 
     // phosphor tail added in linear light, before monitor gamma
     cout_lin += tail;
-    cout = pow(clamp(cout_lin, 0.0, 1.0), vec3(1.0 / monitorgamma));
+    cout = pow(clamp(cout_lin, 0.0, 1.0), vec3(1.0 / display_gamma));
   }
   else
   {
-    cout = pow(cout_lin, vec3(1.0 / monitorgamma));
+    // same clamp as the phosphor branch above, so enabling/disabling the
+    // afterglow does not change how over-range values are encoded
+    cout = pow(clamp(cout_lin, 0.0, 1.0), vec3(1.0 / display_gamma));
   }
 
-  // saturation: Rec.601 luminance-preserving blend (1.0 = unchanged)
+  // color_saturation: Rec.601 luminance-preserving blend (1.0 = unchanged)
   float y_n = 0.299*cout.r + 0.587*cout.g + 0.114*cout.b;
-  cout = clamp(mix(vec3(y_n, y_n, y_n), cout, saturation),
+  cout = clamp(mix(vec3(y_n, y_n, y_n), cout, color_saturation),
                vec3(0.0, 0.0, 0.0), vec3(1.0, 1.0, 1.0));
 
   // Colour adjust; all knobs neutral by default.
-  const vec3 ZERO3 = vec3(0.0, 0.0, 0.0);
-  const vec3 ONE3  = vec3(1.0, 1.0, 1.0);
   const vec3 LUMA709 = vec3(0.2126, 0.7152, 0.0722);
 
   // 1. NTSC colour space
-  if (NTSCintensity > 0.01)
-      cout = lerp(cout, NTSCtoSRGB(cout), NTSCintensity);
+  if (ntsc_chroma > 0.01)
+      cout = lerp(cout, NTSCtoSRGB(cout), ntsc_chroma);
 
   // 2+3. black level (IRE) + exposure (affine scale/offset)
-  float blk_v    = BLK * 0.01;
-  float blk_exp  = (100.0 / (100.0 - BLK)) * EXPOSURE;
+  float blk_v    = black_level_ire * 0.01;
+  float blk_exp  = (100.0 / (100.0 - black_level_ire)) * exposure;
   cout = clamp((cout - vec3(blk_v)) * blk_exp, ZERO3, ONE3);
 
   // 4. colour temperature (Rec.709 luminance preserving)
-  if (abs(CT) > 0.5)
+  if (abs(color_temp_k) > 0.5)
   {
-      vec3 wp = colourTempToRGB(6500.0 + CT);
+      vec3 wp = colourTempToRGB(6500.0 + color_temp_k);
       vec3 col_ct = cout * wp;
       float luma_in  = dot(cout,   LUMA709);
       float luma_out = dot(col_ct, LUMA709);
