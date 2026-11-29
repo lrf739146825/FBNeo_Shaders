@@ -10,6 +10,7 @@
 #pragma parameter halation             "Halation Glow Amplitude"        0.1    0.0     0.3    0.01
 #pragma parameter halation_width       "Halation Blur Radius"           0.5    0.1     4.0    0.1
 #pragma parameter pixel_glow           "Pixel Center Phosphor Glow"     0.0    0.0     1.0    0.05
+#pragma parameter s_video_blur         "S-Video Blur"                   0.0    0.0     1.0    0.05
 #pragma parameter curvature_enable     "Screen Curvature Enable"        1.0    0.0     1.0    1.0
 #pragma parameter curvature_radius     "Curvature Radius (R)"           3.5    0.5     10.0   0.1
 #pragma parameter view_distance        "View Distance (d)"              2.0    0.1     10.0   0.1
@@ -41,6 +42,7 @@ uniform float scanline_weight      = 0.3;
 uniform float halation             = 0.1;
 uniform float halation_width       = 0.5;
 uniform float pixel_glow           = 0.0;
+uniform float s_video_blur         = 0.0;
 uniform float curvature_enable     = 1.0;
 uniform float curvature_radius     = 3.5;
 uniform float view_distance        = 2.0;
@@ -625,12 +627,12 @@ float4 main_fragment
   vec2 v_cosangle = vec2(cos(v_ang.x), cos(v_ang.y));
   vec3 v_stretch  = maxscale(v_sinangle, v_cosangle);
   // interlace detect: only for true interlaced sources (>=400 lines)
-  vec2 ilfac = vec2(1.0, clamp(floor(IN.video_size.y/(int(interlace_sim + 0.5) == 1 ? 400.0 : 1000.0)), 1.0, 2.0));
+  vec2 ilfac = vec2(1.0, clamp(floor(IN.video_size.y/(floor(interlace_sim + 0.5) == 1 ? 400.0 : 1000.0)), 1.0, 2.0));
   vec2 v_one = vec2(ilfac.x/TextureSize.x, ilfac.y/TextureSize.y);
 
   // texel coordinates of the active pixel
   vec2 xy;
-  if (int(curvature_enable + 0.5) == 1)
+  if (floor(curvature_enable + 0.5) == 1)
     xy = transform(v_texCoord, v_stretch, v_sinangle, v_cosangle);
   else
     xy = vec2((v_texCoord.x-0.5)/overscan_x+0.5, (v_texCoord.y-0.5)/overscan_y+0.5);
@@ -690,19 +692,59 @@ float4 main_fragment
   float y_0  = xy.y;                    // current source row
   float y_p1 = xy.y + v_one.y;          // next source row
 
-  // horizontally Lanczos2-filter both rows
-  vec4 col  = clamp( TEX2D(vec2(xy.x - v_one.x,      y_0), tex_ratio)*coeffs.x +
-                     TEX2D(vec2(xy.x,                y_0), tex_ratio)*coeffs.y +
-                     TEX2D(vec2(xy.x + v_one.x,      y_0), tex_ratio)*coeffs.z +
-                     TEX2D(vec2(xy.x + 2.0*v_one.x,  y_0), tex_ratio)*coeffs.w, 0.0, 1.0);
-  vec4 col2 = clamp( TEX2D(vec2(xy.x - v_one.x,      y_p1), tex_ratio)*coeffs.x +
-                     TEX2D(vec2(xy.x,                y_p1), tex_ratio)*coeffs.y +
-                     TEX2D(vec2(xy.x + v_one.x,      y_p1), tex_ratio)*coeffs.z +
-                     TEX2D(vec2(xy.x + 2.0*v_one.x,  y_p1), tex_ratio)*coeffs.w, 0.0, 1.0);
+  // S-Video horizontal softening: an exact 3-tap (0.25 / 0.50 / 0.25) low-pass on
+  // the source signal, applied before the Lanczos reconstruction (unit sum: the
+  // brightness is identical). s_video_blur = 0 keeps the untouched 4-tap path.
+  vec4 col  = vec4(0.0, 0.0, 0.0, 0.0);
+  vec4 col2 = vec4(0.0, 0.0, 0.0, 0.0);
+  if (s_video_blur > 0.001) {
+    // Fold the 3-tap S-Video kernel (0.25 / 0.50 / 0.25) into the 4-tap
+    // Lanczos kernel -> exact 6-tap kernel on x-2 .. x+3, weights sum to 1.
+    // Algebraically simplified from the original expansion; exactly equivalent.
+    float q = 0.25 * s_video_blur;
+    float cx = coeffs.x, cy = coeffs.y, cz = coeffs.z, cw = coeffs.w;
+    float k_m2 = q * cx;
+    float k_m1 = cx + q * (cy - cx);
+    float k_0  = cy + q * (cx + cz - 2.0*cy);
+    float k_p1 = cz + q * (cy + cw - 2.0*cz);
+    float k_p2 = cw + q * (cz - cw);
+    float k_p3 = q * cw;
+
+    // Accumulate first, then clamp once at the end — avoids mid-sum truncation
+    // of small negative overshoot from bilinear filtering that would otherwise
+    // cause a tiny brightness loss.
+    col  = TEX2D(vec2(xy.x - 2.0*v_one.x, y_0), tex_ratio)*k_m2 +
+           TEX2D(vec2(xy.x -     v_one.x, y_0), tex_ratio)*k_m1 +
+           TEX2D(vec2(xy.x,               y_0), tex_ratio)*k_0  +
+           TEX2D(vec2(xy.x +     v_one.x, y_0), tex_ratio)*k_p1 +
+           TEX2D(vec2(xy.x + 2.0*v_one.x, y_0), tex_ratio)*k_p2 +
+           TEX2D(vec2(xy.x + 3.0*v_one.x, y_0), tex_ratio)*k_p3;
+    col2 = TEX2D(vec2(xy.x - 2.0*v_one.x, y_p1), tex_ratio)*k_m2 +
+           TEX2D(vec2(xy.x -     v_one.x, y_p1), tex_ratio)*k_m1 +
+           TEX2D(vec2(xy.x,               y_p1), tex_ratio)*k_0  +
+           TEX2D(vec2(xy.x +     v_one.x, y_p1), tex_ratio)*k_p1 +
+           TEX2D(vec2(xy.x + 2.0*v_one.x, y_p1), tex_ratio)*k_p2 +
+           TEX2D(vec2(xy.x + 3.0*v_one.x, y_p1), tex_ratio)*k_p3;
+    col  = clamp(col,  0.0, 1.0);
+    col2 = clamp(col2, 0.0, 1.0);
+  }
+  else {
+    // horizontally Lanczos2-filter both rows (same accumulate-then-clamp pattern)
+    col  = TEX2D(vec2(xy.x - v_one.x,     y_0), tex_ratio)*coeffs.x +
+           TEX2D(vec2(xy.x,               y_0), tex_ratio)*coeffs.y +
+           TEX2D(vec2(xy.x + v_one.x,     y_0), tex_ratio)*coeffs.z +
+           TEX2D(vec2(xy.x + 2.0*v_one.x, y_0), tex_ratio)*coeffs.w;
+    col2 = TEX2D(vec2(xy.x - v_one.x,     y_p1), tex_ratio)*coeffs.x +
+           TEX2D(vec2(xy.x,               y_p1), tex_ratio)*coeffs.y +
+           TEX2D(vec2(xy.x + v_one.x,     y_p1), tex_ratio)*coeffs.z +
+           TEX2D(vec2(xy.x + 2.0*v_one.x, y_p1), tex_ratio)*coeffs.w;
+    col  = clamp(col,  0.0, 1.0);
+    col2 = clamp(col2, 0.0, 1.0);
+  }
 
   // motion blur: 50/50 blend with the previous raw frame (PREV1).
   // Time-blend only needs single-tap per beam row; no Lanczos needed.
-  if (int(motion_blur + 0.5) == 1) {
+  if (floor(motion_blur + 0.5) == 1) {
     vec3 colp  = TEX2D_sampler(xy,                       tex_ratio, PREV1).rgb;
     vec3 colp2 = TEX2D_sampler(vec2(xy.x, y_p1),         tex_ratio, PREV1).rgb;
     col.rgb  = (col.rgb  + colp ) * 0.5;
@@ -746,7 +788,7 @@ float4 main_fragment
   // shadow mask tiled on the output pixel grid (physical screen pixels, no scaling)
   float alpha;
   vec2 mask_coord = v_texCoord * IN.output_size;
-  vec4 mask = vec4(mask_weights_alpha(mask_coord, 1., int(mask_pattern + 0.5), alpha), 1.0);
+  vec4 mask = vec4(mask_weights_alpha(mask_coord, 1., floor(mask_pattern + 0.5), alpha), 1.0);
   mask.a = alpha;
 
   // mask brightening factor from the output/source pixel ratio

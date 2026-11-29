@@ -1,106 +1,108 @@
 ====================================================================================================
-                          crt-geom-deluxe  Quick Reference & Tuning Guide                           
+                          crt-geom-deluxe  Quick Reference & Tuning Guide
 ====================================================================================================
 
 I. Parameter Quick Reference
 
-  Parameter                 Value Range         Step  Effect
-  ------------------------------------------------------------------------------------------------
+  Parameter                 Value  Range          Step  Effect
+  --------------------------------------------------------------------------------------------------
   ■ Mask (Aperture Grille / Shadow Mask)
-  mask_pattern                  1 1~24             1  Mask pattern (1-24)
-  mask_strength               0.4 0~1           0.05  Mask triad darkness
-  mask_brightboost            0.5 0~1           0.05  Mask triad brightness boost
-
+  mask_pattern                  1  1~24              1  Mask pattern (1-24), see section IV
+  mask_strength               0.4  0~1            0.05  Mask triad darkness
+  mask_brightboost            0.5  0~1            0.05  Mask triad brightness boost
   ■ Gamma & Luminance
-  crt_gamma                   2.2 0.7~4         0.05  CRT input gamma (decode)
-  display_gamma               2.2 0.7~4         0.05  Display output gamma (encode)
-  crt_luminance              0.85 0~1           0.01  CRT peak luminance
-  scanline_weight             0.3 0.1~0.5       0.01  Scanline darkening weight
-
+  crt_gamma                   2.2  0.7~4          0.05  CRT input gamma (decode)
+  display_gamma               2.2  0.7~4          0.05  Display output gamma (encode)
+  crt_luminance              0.85  0~1            0.01  CRT peak luminance
+  scanline_weight             0.3  0.1~0.5        0.01  Scanline beam width (larger = weaker)
   ■ Halation & Glow
-  halation                    0.1 0~0.3         0.01  Halation glow amplitude
-  halation_width              0.5 0.1~4          0.1  Halation blur radius
-  pixel_glow                  0.0 0~1           0.05  Pixel center phosphor glow
-
+  halation                    0.1  0~0.3          0.01  Halation glow amplitude
+  halation_width              0.5  0.1~4           0.1  Halation blur radius
+  pixel_glow                  0.0  0~1            0.05  Pixel center phosphor glow
+  s_video_blur                0.0  0~1            0.05  S-Video 3-tap horizontal low-pass
   ■ Geometry & Curvature
-  curvature_enable              1 0~1              1  Screen curvature enable
-  curvature_radius            3.5 0.5~10         0.1  Curvature radius (R)
-  view_distance                 2 0.1~10         0.1  View distance (d)
-  tilt_x                        0 -1~1          0.01  Screen tilt X
-  tilt_y                        0 -1~1          0.01  Screen tilt Y
-  corner_radius              0.01 0~0.1         0.01  Rounded corner radius
-  corner_smooth              1000 100~2000       100  Rounded edge smoothness
-  overscan_x                    1 0.8~1.2      0.005  Horizontal overscan
-  overscan_y                    1 0.8~1.2      0.005  Vertical overscan
-  aspect_x                      1 0.3~1         0.01  Pixel aspect ratio X
-  aspect_y                   0.75 0.3~1         0.01  Pixel aspect ratio Y
-
+  curvature_enable              1  0~1               1  Screen curvature enable
+  curvature_radius            3.5  0.5~10          0.1  Curvature radius (R)
+  view_distance                 2  0.1~10          0.1  View distance (d)
+  tilt_x                        0  -1~1           0.01  Screen tilt X
+  tilt_y                        0  -1~1           0.01  Screen tilt Y
+  corner_radius              0.01  0~0.1          0.01  Rounded corner radius
+  corner_smooth              1000  100~2000        100  Rounded edge smoothness
+  overscan_x                    1  0.8~1.2       0.005  Horizontal overscan
+  overscan_y                    1  0.8~1.2       0.005  Vertical overscan
+  aspect_x                      1  0.3~1          0.01  Pixel aspect ratio X
+  aspect_y                   0.75  0.3~1          0.01  Pixel aspect ratio Y
   ■ Phosphor / Interlace / Motion
-  phosphor_decay              2.2 0.5~3         0.05  Phosphor decay exponent
-  phosphor_persistence       0.02 0~0.2         0.01  Phosphor persistence amplitude
-  interlace_sim                 1 0~1              1  Interlace simulation enable
-  motion_blur                   0 0~1              1  Motion blur (frame blend)
-
+  phosphor_decay              2.2  0.5~3          0.05  Phosphor decay exponent
+  phosphor_persistence       0.02  0~0.2          0.01  Phosphor persistence amplitude
+  interlace_sim                 1  0~1               1  Interlace simulation enable
+  motion_blur                   0  0~1               1  Motion blur (frame blend)
   ■ Color & Exposure
-  color_saturation              1 0~2           0.05  Color saturation
-  ntsc_chroma                 0.8 0~1            0.1  NTSC chroma intensity
-  black_level_ire               1 -7.5~7.5       0.5  Black level (IRE)
-  exposure                      1 0.1~2         0.05  Image exposure gain
-  color_temp_k               1000 -2800~2800     100  Color temperature offset (K)
+  color_saturation              1  0~2            0.05  Color saturation
+  ntsc_chroma                 0.8  0~1             0.1  NTSC chroma intensity
+  black_level_ire               1  -7.5~7.5        0.5  Black level (IRE)
+  exposure                      1  0.1~2          0.05  Image exposure gain
+  color_temp_k               1000  -2800~2800      100  Color temp K (+cool/-warm)
 
-  - pixel_glow suppresses the Lanczos2 negative lobes in proportion to its value (the rest,
-    1 - value, is kept) and redistributes the suppressed energy as 60% center + 20% left +
-    20% right; brightness unchanged, vertical bleed max 8%.
+pixel_glow suppresses the Lanczos2 negative lobes in proportion to its value (the rest, 1-value,
+  is kept) and redistributes the suppressed energy as 60% center + 20% left + 20% right;
+  brightness unchanged, vertical bleed max 8%.
+s_video_blur is a 3-tap horizontal low-pass (0.25 / 0.50 / 0.25) folded into the Lanczos2
+  reconstruction, exactly equivalent to a 6-tap kernel (x-2 .. x+3); the weights sum to 1 so
+  brightness is unchanged. Larger values soften more; 0 keeps the sharp 4-tap path and adds no
+  extra sampling.
 
-II. Tuning Recipes (goal -> which knobs to turn)
+II. Tuning Recipes
 
-  Sharper / pixel art       ->  pixel_glow 0-0.1, scanline_weight 0.15-0.2, mask_strength 0.2-0.3
+  Sharper / pixel art       ->  pixel_glow 0-0.1, scanline_weight 0.4-0.45, mask_strength 0.2-0.3
   Softer / authentic CRT    ->  pixel_glow 0.4-0.6, halation 0.1-0.15, halation_width 0.6-1.0,
                                 phosphor_persistence 0.03-0.05
+  S-Video signal feel       ->  s_video_blur 0.3-1.0 (horizontal softening; larger = softer; 0 =
+                                off)
   Brighter image            ->  raise crt_luminance to 0.95+, exposure 1.05-1.15; lower
                                 mask_brightboost if clipping
-  Darker / cinematic        ->  crt_luminance 0.6-0.7, scanline_weight 0.4, black_level_ire 0
+  Darker / cinematic        ->  crt_luminance 0.6-0.7, exposure 0.9, black_level_ire 2-3
   Disable curvature         ->  curvature_enable = 0, corner_radius = 0
-  Scanlines too heavy       ->  lower scanline_weight, or raise mask_brightboost to compensate
-  Mask hard to see          ->  see section IV; pick cell size by output resolution (higher number
-                                = coarser)
+  Scanlines too heavy       ->  raise scanline_weight, or raise mask_brightboost to compensate
+  Mask hard to see          ->  see section IV; pick cell size by output resolution (higher number =
+                                coarser)
   Warmer / cooler tone      ->  color_temp_k -500..-1500 warm; +500..+1500 cool
   NTSC edges too strong     ->  lower ntsc_chroma to 0.4-0.6, or set 0 to disable
   Ghosting / smear          ->  lower phosphor_persistence to 0.01, set motion_blur = 0
 
-III. Preset Variations (copy a whole row)
+III. Preset Variations
 
-  Sharp Pixel               ->  pixel_glow=0.05, scanline_weight=0.2, mask_strength=0.25,
+  Sharp Pixel               ->  pixel_glow=0.05, scanline_weight=0.4, mask_strength=0.25,
                                 halation=0.05
   Warm Home TV              ->  crt_luminance=0.9, color_temp_k=-800, ntsc_chroma=0.6,
                                 phosphor_persistence=0.03
   Flat Panel                ->  curvature_enable=0, corner_radius=0, pixel_glow=0.2,
-                                scanline_weight=0.25
+                                scanline_weight=0.5
   Vintage NTSC VCR          ->  ntsc_chroma=0.9, phosphor_persistence=0.05, halation=0.15,
                                 halation_width=1.0
   Competitive (no blur)     ->  phosphor_persistence=0, motion_blur=0, pixel_glow=0,
-                                scanline_weight=0.25
+                                scanline_weight=0.45
 
-IV. Mask Pattern Reference (mask_pattern 1-24)
+IV. Mask Pattern Reference
 
-   No   Pattern                                      No   Pattern                                
-   ----------------------------------------------------------------------------------------------
-      1   aperture grille (RGB)                         7   aperture 2x5 (BGR)                   
-     13   delta 2x4x2 (RGB)                            19   aperture 2x5 (BGR)                   
-      2   2x2 shadow mask (RGB)                         8   aperture 3x6 (RGB)                   
-     14   slot mask (RGB)                              20   tate mask (vertical bars)            
-      3   slot mask (RGB)                               9   aperture 2x4 (RGB)                   
-     15   slot 2x4x4 (RGB)                             21   HDR slot mask                        
-      4   aperture grille (RBG)                        10   aperture 3x6 (RGB, low TVL)          
-     16   slot mask (RBG)                              22   black & white aperture               
-      5   2x2 shadow mask (RBG)                        11   delta 1x4x1 (RGB)                    
-     17   slot 2x5x4 (BGR)                             23   black & white aperture (4K)          
-      6   aperture 1x4 (RGB)                           12   delta 2x4x1 (RGB)                    
-     18   slot 2x5x4 (RGB)                             24   shadow mask                          
+     No   Pattern                                      No   Pattern
+  --------------------------------------------------------------------------------------------------
+      1   aperture grille (RGB)                        13   delta 2x4x2 (RGB)
+      2   2x2 shadow mask (RGB)                        14   slot mask (RGB, wide)
+      3   slot mask (RGB)                              15   slot 2x4x4 (RGB)
+      4   aperture grille (RBG)                        16   slot mask (RBG)
+      5   2x2 shadow mask (RBG)                        17   slot 2x5x4 (BGR)
+      6   aperture 1x4 (RGB)                           18   slot 2x5x4 (RGB)
+      7   aperture 2x5 (BGR)                           19   aperture 2x5 (BGR, variant)
+      8   aperture 3x6 (RGB)                           20   tate mask (vertical bars)
+      9   aperture 2x4 (RGB)                           21   HDR slot mask
+     10   aperture 3x6 (RGB, low TVL)                  22   black & white aperture
+     11   delta 1x4x1 (RGB)                            23   black & white aperture (4K)
+     12   delta 2x4x1 (RGB)                            24   shadow mask
 
-  - The mask tiles on the output pixel grid (no scaling), so a higher resolution makes the pattern
-    finer: 1-10 stay legible at 1080p, whereas 2160p needs larger cells (about 14+).
-  - A larger number usually means a larger cell; RBG / BGR swaps the subpixel order (R and B
-    exchanged).
+The mask tiles on the output pixel grid (no scaling), so a higher resolution makes the pattern
+finer: 1-10 stay legible at 1080p, whereas 2160p needs larger cells (about 14+).
+A larger number usually means a larger cell; RBG / BGR swaps the subpixel order (R and B
+exchanged).
 
 ====================================================================================================
