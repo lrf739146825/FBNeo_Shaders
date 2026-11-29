@@ -4,8 +4,12 @@
 #pragma parameter mask_strength        "Mask Triad Darkness"            0.4    0.0     1.0    0.05
 #pragma parameter mask_brightboost     "Mask Triad Brightness Boost"    0.5    0.0     1.0    0.05
 #pragma parameter crt_gamma            "CRT Input Gamma"                2.2    0.7     4.0    0.05
+#pragma parameter display_gamma        "Display Output Gamma"           2.2    0.7     4.0    0.05
+#pragma parameter crt_luminance        "CRT Peak Luminance"             0.85   0.0     1.0    0.01
+#pragma parameter scanline_weight      "Scanline Darkening Weight"      0.3    0.1     0.5    0.01
 #pragma parameter halation             "Halation Glow Amplitude"        0.1    0.0     0.3    0.01
 #pragma parameter halation_width       "Halation Blur Radius"           0.5    0.1     4.0    0.1
+#pragma parameter pixel_glow           "Pixel Center Phosphor Glow"     0.0    0.0     1.0    0.05
 #pragma parameter curvature_enable     "Screen Curvature Enable"        1.0    0.0     1.0    1.0
 #pragma parameter curvature_radius     "Curvature Radius (R)"           3.5    0.5     10.0   0.1
 #pragma parameter view_distance        "View Distance (d)"              2.0    0.1     10.0   0.1
@@ -15,28 +19,28 @@
 #pragma parameter corner_smooth        "Rounded Edge Smoothness"        1000.0 100.0   2000.0 100.0
 #pragma parameter overscan_x           "Horizontal Overscan"            1.0    0.8     1.2    0.005
 #pragma parameter overscan_y           "Vertical Overscan"              1.0    0.8     1.2    0.005
-#pragma parameter display_gamma        "Display Output Gamma"           2.2    0.7     4.0    0.05
 #pragma parameter aspect_x             "Pixel Aspect Ratio X"           1.0    0.3     1.0    0.01
 #pragma parameter aspect_y             "Pixel Aspect Ratio Y"           0.75   0.3     1.0    0.01
-#pragma parameter scanline_weight      "Scanline Darkening Weight"      0.3    0.1     0.5    0.01
-#pragma parameter crt_luminance        "CRT Peak Luminance"             0.85   0.0     1.0    0.01
-#pragma parameter interlace_sim        "Interlace Simulation Enable"    1.0    0.0     1.0    1.0
 #pragma parameter phosphor_decay       "Phosphor Decay Exponent"        2.2    0.5     3.0    0.05
 #pragma parameter phosphor_persistence "Phosphor Persistence Amplitude" 0.02   0.0     0.2    0.01
+#pragma parameter interlace_sim        "Interlace Simulation Enable"    1.0    0.0     1.0    1.0
+#pragma parameter motion_blur          "Motion Blur (Frame Blend)"      0.0    0.0     1.0    1.0
 #pragma parameter color_saturation     "Color Saturation"               1.0    0.0     2.0    0.05
 #pragma parameter ntsc_chroma          "NTSC Chroma Intensity"          0.8    0.0     1.0    0.1
 #pragma parameter black_level_ire      "Black Level (IRE)"              1.0    -7.5    7.5    0.5
 #pragma parameter exposure             "Image Exposure Gain"            1.0    0.1     2.0    0.05
 #pragma parameter color_temp_k         "Color Temperature Offset (K)"   1000.0 -2800.0 2800.0 100.0
-#pragma parameter motion_blur          "Motion Blur (Frame Blend)"      0.0    0.0     1.0    1.0
-#pragma parameter pixel_glow           "Pixel Center Phosphor Glow"     0.0    0.0     1.0    0.05
 
 uniform float mask_pattern         = 1.0;
 uniform float mask_strength        = 0.4;
 uniform float mask_brightboost     = 0.5;
 uniform float crt_gamma            = 2.2;
+uniform float display_gamma        = 2.2;
+uniform float crt_luminance        = 0.85;
+uniform float scanline_weight      = 0.3;
 uniform float halation             = 0.1;
 uniform float halation_width       = 0.5;
+uniform float pixel_glow           = 0.0;
 uniform float curvature_enable     = 1.0;
 uniform float curvature_radius     = 3.5;
 uniform float view_distance        = 2.0;
@@ -46,21 +50,17 @@ uniform float corner_radius        = 0.01;
 uniform float corner_smooth        = 1000.0;
 uniform float overscan_x           = 1.0;
 uniform float overscan_y           = 1.0;
-uniform float display_gamma        = 2.2;
 uniform float aspect_x             = 1.0;
 uniform float aspect_y             = 0.75;
-uniform float scanline_weight      = 0.3;
-uniform float crt_luminance        = 0.85;
-uniform float interlace_sim        = 1.0;
 uniform float phosphor_decay       = 2.2;
 uniform float phosphor_persistence = 0.02;
+uniform float interlace_sim        = 1.0;
+uniform float motion_blur          = 0.0;
 uniform float color_saturation     = 1.0;
 uniform float ntsc_chroma          = 0.8;
 uniform float black_level_ire      = 1.0;
 uniform float exposure             = 1.0;
 uniform float color_temp_k         = 1000.0;
-uniform float motion_blur          = 0.0;
-uniform float pixel_glow           = 0.0;
 
 struct input
 {
@@ -618,7 +618,6 @@ float4 main_fragment
   vec2 v_texCoord = vec2(VAR.texCoord.x/tex_ratio.x, VAR.texCoord.y/tex_ratio.y);
 
   vec2 TextureSize = vec2(IN.video_size.x, IN.video_size.y);
-  // output pixel grid (IN.output_size) is used for mask subpixel tiling only
 
   // curvature precomputed values derived from tilt angles (uniform-dependent, HLSL will hoist)
   vec2 v_ang      = vec2(tilt_x, tilt_y);
@@ -738,7 +737,7 @@ float4 main_fragment
   vec3 mul_res = (col * weights + col2 * weights2).rgb;
   #undef BEAM_W
 
-  // halation and screen corners (the blur pass is skipped entirely when disabled)
+  // halation and screen corners (the blurred texture is not sampled when halation is off)
   if (halation > 0.001)
     mul_res = mix(mul_res, texblur(xy0, tex_ratio), halation) * cval;
   else
@@ -750,7 +749,7 @@ float4 main_fragment
   vec4 mask = vec4(mask_weights_alpha(mask_coord, 1., int(mask_pattern + 0.5), alpha), 1.0);
   mask.a = alpha;
 
-  // mask darkening from native texel size
+  // mask brightening factor from the output/source pixel ratio
   vec2 tex_size1 = IN.output_size / IN.video_size;
   float nbright = (255.0 - 255.0*mask.a);
   // No upper clamp: fbright is proportional to output/source pixel ratio

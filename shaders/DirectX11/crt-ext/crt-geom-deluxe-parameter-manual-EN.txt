@@ -2,7 +2,7 @@
                           crt-geom-deluxe  Quick Reference & Tuning Guide                           
 ====================================================================================================
 
-I. Parameter Quick Reference (30 params; defaults aligned across cgp / slangp / shaders)
+I. Parameter Quick Reference
 
   Parameter                 Value Range         Step  Effect
   ------------------------------------------------------------------------------------------------
@@ -47,6 +47,10 @@ I. Parameter Quick Reference (30 params; defaults aligned across cgp / slangp / 
   black_level_ire               1 -7.5~7.5       0.5  Black level (IRE)
   exposure                      1 0.1~2         0.05  Image exposure gain
   color_temp_k               1000 -2800~2800     100  Color temperature offset (K)
+
+  - pixel_glow suppresses the Lanczos2 negative lobes in proportion to its value (the rest,
+    1 - value, is kept) and redistributes the suppressed energy as 60% center + 20% left +
+    20% right; brightness unchanged, vertical bleed max 8%.
 
 II. Tuning Recipes (goal -> which knobs to turn)
 
@@ -99,13 +103,4 @@ IV. Mask Pattern Reference (mask_pattern 1-24)
   - A larger number usually means a larger cell; RBG / BGR swaps the subpixel order (R and B
     exchanged).
 
-V. Active Values & Sources
-
-  - cgp / slangp set 15 params explicitly; the other 15 fall back to the shader defaults (already
-    equal).
-  - Names use snake_case; standard abbreviations (CRT, NTSC, IRE, K, gamma, halation, phosphor) are
-    kept.
-  - pixel_glow: suppresses the Lanczos2 negative lobes in proportion to its own value (the rest,
-    1 - value, is kept) and redistributes the suppressed energy as 60% center + 20% left + 20%
-    right (brightness unchanged); vertical bleed stays subtle (max 8%).
 ====================================================================================================

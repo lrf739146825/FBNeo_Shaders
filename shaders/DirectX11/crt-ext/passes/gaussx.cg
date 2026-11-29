@@ -2,15 +2,9 @@
 
 // Horizontal gaussian blur, 9-tap; decal = this pass's input.
 
-#pragma parameter halation_width "Halation Blur Radius" 0.5 0.1 4.0 0.1
-#pragma parameter aspect_x       "Pixel Aspect Ratio X" 1.0 0.3 1.0 0.01
-#pragma parameter crt_gamma      "CRT Input Gamma"      2.2 0.7 4.0 0.05
-
 uniform float halation_width = 0.5;
 uniform float aspect_x       = 1.0;
 uniform float crt_gamma      = 2.2;
-
-// gamma vectors (uniform-derived constants)
 
 struct input
 {
