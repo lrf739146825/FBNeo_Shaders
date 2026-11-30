@@ -34,7 +34,7 @@ out_vertex main_vertex
 {
   out_vertex OUT;
   OUT.position = mul(modelViewProj, position);
-  OUT.color    = color;
+  OUT.color = color;
   OUT.texCoord = texCoord;
   return OUT;
 }
@@ -77,5 +77,5 @@ float4 main_fragment
   float norm = 1.0 / (1.0 + 2.0 * (coeffs.x + coeffs.y + coeffs.z + coeffs.w));
 
   float3 blur_out = sum * norm;
-  return float4(pow(blur_out, vec3(1.0/crt_gamma)), 1.0);
+  return float4(pow(blur_out, vec3(1.0 / crt_gamma)), 1.0);
 }

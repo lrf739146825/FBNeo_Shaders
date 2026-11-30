@@ -1,46 +1,46 @@
 //File crt-geom-deluxe.cg
 
-#pragma parameter mask_pattern         "Mask Pattern (1-24)"            1.0    1.0     24.0   1.0
-#pragma parameter mask_strength        "Mask Triad Darkness"            0.4    0.0     1.0    0.05
-#pragma parameter mask_brightboost     "Mask Triad Brightness Boost"    0.5    0.0     1.0    0.05
+#pragma parameter mask_pattern         "Mask Pattern (1-28)"            1.0    1.0     28.0   1.0
+#pragma parameter mask_strength        "Mask Dark Line Depth"           0.4    0.0     1.0    0.05
+#pragma parameter mask_bright_boost    "Mask Bright Line Boost"         0.5    0.0     1.0    0.05
 #pragma parameter mask_scale           "Mask Scale (1-8)"               1.0    1.0     8.0    1.0
 #pragma parameter crt_gamma            "CRT Input Gamma"                2.2    0.7     4.0    0.05
 #pragma parameter display_gamma        "Display Output Gamma"           2.2    0.7     4.0    0.05
-#pragma parameter crt_luminance        "CRT Peak Luminance"             0.85   0.0     1.0    0.01
-#pragma parameter scanline_weight      "Scanline Darkening Weight"      0.3    0.1     0.5    0.01
-#pragma parameter halation             "Halation Glow Amplitude"        0.1    0.0     0.3    0.01
+#pragma parameter crt_luminance        "CRT Peak Brightness"            0.85   0.0     1.0    0.01
+#pragma parameter scanline_width       "Scanline Beam Width"            0.3    0.1     0.5    0.01
+#pragma parameter halation             "Halation Strength"              0.1    0.0     0.3    0.01
 #pragma parameter halation_width       "Halation Blur Radius"           0.5    0.1     4.0    0.1
-#pragma parameter pixel_glow           "Pixel Center Phosphor Glow"     0.0    0.0     1.0    0.05
+#pragma parameter pixel_glow           "Pixel Center Glow"              0.0    0.0     1.0    0.05
 #pragma parameter s_video_blur         "S-Video Blur"                   0.0    0.0     1.0    0.05
 #pragma parameter curvature_enable     "Screen Curvature Enable"        1.0    0.0     1.0    1.0
-#pragma parameter curvature_radius     "Curvature Radius (R)"           3.5    0.5     10.0   0.1
-#pragma parameter view_distance        "View Distance (d)"              2.0    0.1     10.0   0.1
+#pragma parameter curvature_radius     "Curvature Radius"               3.5    0.5     10.0   0.1
+#pragma parameter view_distance        "Viewing Distance"               2.0    0.1     10.0   0.1
 #pragma parameter tilt_x               "Screen Tilt X"                  0.0    -1.0    1.0    0.01
 #pragma parameter tilt_y               "Screen Tilt Y"                  0.0    -1.0    1.0    0.01
 #pragma parameter corner_radius        "Rounded Corner Radius"          0.01   0.00    0.10   0.01
-#pragma parameter corner_smooth        "Rounded Edge Smoothness"        1000.0 100.0   2000.0 100.0
+#pragma parameter corner_sharpness     "Rounded Edge Sharpness"         10.0   1.0     100.0  1.0
 #pragma parameter overscan_x           "Horizontal Overscan"            1.0    0.8     1.2    0.005
 #pragma parameter overscan_y           "Vertical Overscan"              1.0    0.8     1.2    0.005
-#pragma parameter aspect_x             "Pixel Aspect Ratio X"           1.0    0.3     1.0    0.01
-#pragma parameter aspect_y             "Pixel Aspect Ratio Y"           0.75   0.3     1.0    0.01
-#pragma parameter phosphor_decay       "Phosphor Decay Exponent"        2.2    0.5     3.0    0.05
-#pragma parameter phosphor_persistence "Phosphor Persistence Amplitude" 0.02   0.0     0.2    0.01
+#pragma parameter aspect_x             "Screen Aspect Ratio X"          1.0    0.3     1.0    0.01
+#pragma parameter aspect_y             "Screen Aspect Ratio Y"          0.75   0.3     1.0    0.01
+#pragma parameter phosphor_decay       "Phosphor Decay Speed"           2.2    2.0     3.0    0.05
+#pragma parameter phosphor_persistence "Phosphor Persistence"           0.02   0.0     0.2    0.01
 #pragma parameter interlace_sim        "Interlace Simulation Enable"    1.0    0.0     1.0    1.0
-#pragma parameter motion_blur          "Motion Blur (Frame Blend)"      0.0    0.0     1.0    1.0
+#pragma parameter motion_blur          "Motion Blur"                    0.0    0.0     1.0    1.0
 #pragma parameter color_saturation     "Color Saturation"               1.0    0.0     2.0    0.05
-#pragma parameter ntsc_chroma          "NTSC Chroma Intensity"          0.8    0.0     1.0    0.1
+#pragma parameter ntsc_blend           "NTSC Color Space"               0.8    0.0     1.0    0.1
 #pragma parameter black_level_ire      "Black Level (IRE)"              1.0    -7.5    7.5    0.5
-#pragma parameter exposure             "Image Exposure Gain"            1.0    0.1     2.0    0.05
-#pragma parameter color_temp_k         "Color Temperature Offset (K)"   1000.0 -2800.0 2800.0 100.0
+#pragma parameter image_brightness     "Image Brightness"               1.0    0.1     2.0    0.05
+#pragma parameter color_temp_k         "Color Temperature Adjust (K)"   1000.0 -2800.0 2800.0 100.0
 
 uniform float mask_pattern         = 1.0;
 uniform float mask_strength        = 0.4;
-uniform float mask_brightboost     = 0.5;
+uniform float mask_bright_boost    = 0.5;
 uniform float mask_scale           = 1.0;
 uniform float crt_gamma            = 2.2;
 uniform float display_gamma        = 2.2;
 uniform float crt_luminance        = 0.85;
-uniform float scanline_weight      = 0.3;
+uniform float scanline_width       = 0.3;
 uniform float halation             = 0.1;
 uniform float halation_width       = 0.5;
 uniform float pixel_glow           = 0.0;
@@ -51,7 +51,7 @@ uniform float view_distance        = 2.0;
 uniform float tilt_x               = 0.0;
 uniform float tilt_y               = 0.0;
 uniform float corner_radius        = 0.01;
-uniform float corner_smooth        = 1000.0;
+uniform float corner_sharpness     = 10.0;
 uniform float overscan_x           = 1.0;
 uniform float overscan_y           = 1.0;
 uniform float aspect_x             = 1.0;
@@ -61,25 +61,25 @@ uniform float phosphor_persistence = 0.02;
 uniform float interlace_sim        = 1.0;
 uniform float motion_blur          = 0.0;
 uniform float color_saturation     = 1.0;
-uniform float ntsc_chroma          = 0.8;
+uniform float ntsc_blend           = 0.8;
 uniform float black_level_ire      = 1.0;
-uniform float exposure             = 1.0;
+uniform float image_brightness     = 1.0;
 uniform float color_temp_k         = 1000.0;
 
 struct input
 {
-    float2 video_size;
-    float2 texture_size;
-    float2 output_size;
-    float  frame_count;
-    float  frame_direction;
+  float2 video_size;
+  float2 texture_size;
+  float2 output_size;
+  float  frame_count;
+  float  frame_direction;
 };
 
 struct out_vertex
 {
-    float4 position : POSITION;
-    float4 color    : COLOR;
-    float2 texCoord : TEXCOORD0;
+  float4 position : POSITION;
+  float4 color    : COLOR;
+  float2 texCoord : TEXCOORD0;
 };
 
 sampler2D decal : TEXUNIT0;
@@ -90,7 +90,7 @@ sampler2D PREV3 : TEXUNIT4;
 sampler2D PREV4 : TEXUNIT5;
 
 const vec3 ZERO3 = vec3(0.0, 0.0, 0.0);
-const vec3 ONE3  = vec3(1.0, 1.0, 1.0);
+const vec3 ONE3 = vec3(1.0, 1.0, 1.0);
 
 out_vertex main_vertex
 (
@@ -102,7 +102,7 @@ out_vertex main_vertex
 {
     out_vertex OUT;
     OUT.position = mul(modelViewProj, position);
-    OUT.color    = color;
+    OUT.color = color;
     OUT.texCoord = texCoord;
     return OUT;
 }
@@ -121,7 +121,7 @@ vec3 ntsc_to_srgb(vec3 c)
      0.0556434, -0.2040259,  1.0572252);
 
   const vec3 GAMMA_DECODE = vec3(2.2, 2.2, 2.2);
-  const vec3 GAMMA_ENCODE = vec3(1.0/2.2, 1.0/2.2, 1.0/2.2);
+  const vec3 GAMMA_ENCODE = vec3(1.0 / 2.2, 1.0 / 2.2, 1.0 / 2.2);
 
   float3 xyz_rgb = mul(NTSCtoXYZ, pow(c, GAMMA_DECODE));
   xyz_rgb = clamp(xyz_rgb, ZERO3, ONE3);
@@ -141,32 +141,35 @@ vec3 kelvin_to_rgb(float temperature)
       -2666.3474220535695, -2173.1012343082230, 2575.2827530017594,
       0.55995389139931482, 0.70381203140554553, 1.8993753891711275);
   }
-  else
-  {
+  else {
     kelvin_m = float3x3(
       0.0, -2902.1955373783176, -8257.7997278925690,
       0.0, 1669.5803561666639, 2575.2827530017594,
       1.0, 1.3302673723350029, 1.8993753891711275);
   }
 
-  vec3 temp_vec  = vec3(temperature, temperature, temperature);
-  vec3 wp_unclamped = clamp(kelvin_m[0] / (temp_vec + kelvin_m[1]) + kelvin_m[2], vec3(0.0, 0.0, 0.0), vec3(1.0, 1.0, 1.0));
+  vec3 temp_vec = vec3(temperature, temperature, temperature);
+  vec3 wp_unclamped = clamp(kelvin_m[0] / (temp_vec + kelvin_m[1]) + kelvin_m[2],
+                            vec3(0.0, 0.0, 0.0), vec3(1.0, 1.0, 1.0));
   return lerp(wp_unclamped, vec3(1.0, 1.0, 1.0), smoothstep(1000.0, 0.0, temperature));
 }
 
 // Subpixel mask patterns (from subpixel_masks.h, public domain); alpha = lit fraction.
-vec3 mask_weights_alpha(vec2 coord, float mask_intensity, int phosphor_layout, out float alpha){
+// Grouped by mask family: aperture grille (1-9), slot / slit (10-18), shadow (19-22),
+// delta (23-25), mono / special (26-28).
+vec3 mask_weights_alpha(vec2 coord, float mask_intensity, int phosphor_layout, out float alpha)
+{
   vec3 triad_weights = vec3(1.,1.,1.);
   float triad_on = 1.;
   float triad_off = 1.-mask_intensity;
-  vec3 red     = vec3(triad_on,  triad_off, triad_off);
-  vec3 green   = vec3(triad_off, triad_on,  triad_off);
-  vec3 blue    = vec3(triad_off, triad_off, triad_on );
+  vec3 red = vec3(triad_on,  triad_off, triad_off);
+  vec3 green = vec3(triad_off, triad_on,  triad_off);
+  vec3 blue = vec3(triad_off, triad_off, triad_on );
   vec3 magenta = vec3(triad_on,  triad_off, triad_on );
-  vec3 yellow  = vec3(triad_on,  triad_on,  triad_off);
-  vec3 cyan    = vec3(triad_off, triad_on,  triad_on );
-  vec3 black   = vec3(triad_off, triad_off, triad_off);
-  vec3 white   = vec3(triad_on,  triad_on,  triad_on );
+  vec3 yellow = vec3(triad_on,  triad_on,  triad_off);
+  vec3 cyan = vec3(triad_off, triad_on,  triad_on );
+  vec3 black = vec3(triad_off, triad_off, triad_off);
+  vec3 white = vec3(triad_on,  triad_on,  triad_on );
   int tile_y = 0, tile_x = 0;
   alpha = 1.;
 
@@ -175,22 +178,100 @@ vec3 mask_weights_alpha(vec2 coord, float mask_intensity, int phosphor_layout, o
 
   if(phosphor_layout == 0) return triad_weights;
 
+  // --- aperture grille ---
   else if(phosphor_layout == 1){
     // classic aperture for RGB panels
-    triad_weights  = aperture_weights;
+    triad_weights = aperture_weights;
     alpha = 3./6.;
     return triad_weights;
   }
 
   else if(phosphor_layout == 2){
-    // 2x2 shadow mask for RGB panels
-    vec3 inverse_aperture = mix(green, magenta, floor(mod(coord.x, 2.0)));
-    triad_weights               = mix(aperture_weights, inverse_aperture, floor(mod(coord.y, 2.0)));
-    alpha = 6./12.;
+    // classic aperture for RBG panels
+    triad_weights = mix(yellow, blue, floor(mod(coord.x, 2.0)));
+    alpha = 3./6.;
     return triad_weights;
   }
 
   else if(phosphor_layout == 3){
+    // Trinitron-style three-colour aperture grille for RGB panels
+    vec3 grille3[3] = vec3[](red, green, blue);
+
+    tile_x = int(floor(mod(coord.x, 3.0)));
+
+    triad_weights = grille3[tile_x];
+    alpha = 3./9.;
+    return triad_weights;
+  }
+
+  else if(phosphor_layout == 4){
+    // DiamondTron-style three-colour aperture grille for BGR panels
+    vec3 grille3[3] = vec3[](blue, green, red);
+
+    tile_x = int(floor(mod(coord.x, 3.0)));
+
+    triad_weights = grille3[tile_x];
+    alpha = 3./9.;
+    return triad_weights;
+  }
+
+  else if(phosphor_layout == 5){
+    // aperture_1_4_rgb
+    vec3 ap4[4] = vec3[](red, green, blue, black);
+
+    tile_x = int(floor(mod(coord.x, 4.0)));
+
+    triad_weights = ap4[tile_x];
+    alpha = 3./12.;
+    return triad_weights;
+  }
+
+  else if(phosphor_layout == 6){
+    // aperture_2_5_bgr
+    vec3 ap5[5] = vec3[](red, magenta, blue, green, green);
+
+    tile_x = int(floor(mod(coord.x, 5.0)));
+
+    triad_weights = ap5[tile_x];
+    alpha = 6./15.;
+    return triad_weights;
+  }
+
+  else if(phosphor_layout == 7){
+    // aperture_3_6_rgb
+    vec3 ap7[7] = vec3[](red, red, yellow, green, cyan, blue, blue);
+
+    tile_x = int(floor(mod(coord.x, 7.0)));
+
+    triad_weights = ap7[tile_x];
+    alpha = 8./18.;
+    return triad_weights;
+  }
+
+  else if(phosphor_layout == 8){
+    // aperture_2_4_rgb
+    vec3 ap4[4] = vec3[](red, yellow, cyan, blue);
+
+    tile_x = int(floor(mod(coord.x, 4.0)));
+
+    triad_weights = ap4[tile_x];
+    alpha = 6./12.;
+    return triad_weights;
+  }
+
+  else if(phosphor_layout == 9){
+    // aperture_3_6_rgb, reduced TVL
+    vec3 ap4[4] = vec3[](red, magenta, cyan, green);
+
+    tile_x = int(floor(mod(coord.x, 4.0)));
+
+    triad_weights = ap4[tile_x];
+    alpha = 6./12.;
+    return triad_weights;
+  }
+
+  // --- slot / slit mask ---
+  else if(phosphor_layout == 10){
     // slot mask for RGB panels
     vec3 slotmask[3][4] = {
       {magenta, green, black,   black},
@@ -206,124 +287,7 @@ vec3 mask_weights_alpha(vec2 coord, float mask_intensity, int phosphor_layout, o
     return triad_weights;
   }
 
-  else if(phosphor_layout == 4){
-    // classic aperture for RBG panels
-    triad_weights  = mix(yellow, blue, floor(mod(coord.x, 2.0)));
-    alpha = 3./6.;
-    return triad_weights;
-  }
-
-  else if(phosphor_layout == 5){
-    // 2x2 shadow mask for RBG panels
-    vec3 inverse_aperture = mix(blue, yellow, floor(mod(coord.x, 2.0)));
-    triad_weights               = mix(mix(yellow, blue, floor(mod(coord.x, 2.0))), inverse_aperture, floor(mod(coord.y, 2.0)));
-    alpha = 6./12.;
-    return triad_weights;
-  }
-
-  else if(phosphor_layout == 6){
-    // aperture_1_4_rgb
-    vec3 ap4[4] = vec3[](red, green, blue, black);
-
-    tile_x = int(floor(mod(coord.x, 4.0)));
-
-    triad_weights = ap4[tile_x];
-    alpha = 3./12.;
-    return triad_weights;
-  }
-
-  else if(phosphor_layout == 7){
-    // aperture_2_5_bgr
-    vec3 ap3[5] = vec3[](red, magenta, blue, green, green);
-
-    tile_x = int(floor(mod(coord.x, 5.0)));
-
-    triad_weights = ap3[tile_x];
-    alpha = 6./15.;
-    return triad_weights;
-  }
-
-  else if(phosphor_layout == 8){
-    // aperture_3_6_rgb
-    vec3 big_ap[7] = vec3[](red, red, yellow, green, cyan, blue, blue);
-
-    tile_y = int(floor(mod(coord.x, 7.)));
-
-    triad_weights = big_ap[tile_y];
-    alpha = 8./18.;
-    return triad_weights;
-  }
-
-  else if(phosphor_layout == 9){
-    // aperture_2_4_rgb
-    vec3 big_ap_rgb[4] = vec3[](red, yellow, cyan, blue);
-
-    tile_y = int(floor(mod(coord.x, 4.)));
-
-    triad_weights = big_ap_rgb[tile_y];
-    alpha = 6./12.;
-    return triad_weights;
-  }
-
-  else if(phosphor_layout == 10){
-    // aperture_3_6_rgb, reduced TVL
-    vec3 big_ap_rbg[4] = vec3[](red, magenta, cyan, green);
-
-    tile_y = int(floor(mod(coord.x, 4.)));
-
-    triad_weights = big_ap_rbg[tile_y];
-    alpha = 6./12.;
-    return triad_weights;
-  }
-
   else if(phosphor_layout == 11){
-    // delta_1_4x1_rgb
-    vec3 delta1[2][4] = {
-      {red,  green, blue, black},
-      {blue, black, red,  green}
-    };
-
-    tile_y = int(floor(mod(coord.y, 2.0)));
-    tile_x = int(floor(mod(coord.x, 4.0)));
-
-    triad_weights = delta1[tile_y][tile_x];
-    alpha = 6./24.;
-    return triad_weights;
-  }
-
-  else if(phosphor_layout == 12){
-    // delta_2_4x1_rgb
-    vec3 delta[2][4] = {
-      {red, yellow, cyan, blue},
-      {cyan, blue, red, yellow}
-    };
-
-    tile_y = int(floor(mod(coord.y, 2.0)));
-    tile_x = int(floor(mod(coord.x, 4.0)));
-
-    triad_weights = delta[tile_y][tile_x];
-    alpha = 12./24.;
-    return triad_weights;
-  }
-
-  else if(phosphor_layout == 13){
-    // delta_2_4x2_rgb
-    vec3 delta[4][4] = {
-      {red,  yellow, cyan, blue},
-      {red,  yellow, cyan, blue},
-      {cyan, blue,   red,  yellow},
-      {cyan, blue,   red,  yellow}
-    };
-
-    tile_y = int(floor(mod(coord.y, 4.0)));
-    tile_x = int(floor(mod(coord.x, 4.0)));
-
-    triad_weights = delta[tile_y][tile_x];
-    alpha = 24./48.;
-    return triad_weights;
-  }
-
-  else if(phosphor_layout == 14){
     // slot mask for RGB panels
     vec3 slotmask[3][6] = {
       {magenta, green, black, black,   black, black},
@@ -339,7 +303,7 @@ vec3 mask_weights_alpha(vec2 coord, float mask_intensity, int phosphor_layout, o
     return triad_weights;
   }
 
-  else if(phosphor_layout == 15){
+  else if(phosphor_layout == 12){
     // slot_2_4x4_rgb
     vec3 slot2[4][8] = {
       {red,   yellow, cyan,  blue,  red,   yellow, cyan,  blue },
@@ -356,7 +320,7 @@ vec3 mask_weights_alpha(vec2 coord, float mask_intensity, int phosphor_layout, o
     return triad_weights;
   }
 
-  else if(phosphor_layout == 16){
+  else if(phosphor_layout == 13){
     // slot mask for RBG panels
     vec3 slotmask[3][4] = {
       {yellow, blue,  black,  black},
@@ -372,7 +336,7 @@ vec3 mask_weights_alpha(vec2 coord, float mask_intensity, int phosphor_layout, o
     return triad_weights;
   }
 
-  else if(phosphor_layout == 17){
+  else if(phosphor_layout == 14){
     // slot_2_5x4_bgr
     vec3 slot2[4][10] = {
       {red,   magenta, blue,  green, green, red,   magenta, blue,  green, green},
@@ -389,7 +353,7 @@ vec3 mask_weights_alpha(vec2 coord, float mask_intensity, int phosphor_layout, o
     return triad_weights;
   }
 
-  else if(phosphor_layout == 18){
+  else if(phosphor_layout == 15){
     // slot_2_5x4_rgb
     vec3 slot2[4][10] = {
       {red,   red,    green, green, blue,  magenta, magenta, blue,  green, green},
@@ -406,7 +370,7 @@ vec3 mask_weights_alpha(vec2 coord, float mask_intensity, int phosphor_layout, o
     return triad_weights;
   }
 
-  else if(phosphor_layout == 19){
+  else if(phosphor_layout == 16){
     // aperture_2_5_bgr variant
     vec3 slot2[6][14] = {
       {red,   magenta, blue,  green, green, green, green, green, green, green, green, blue,  magenta, red},
@@ -425,24 +389,7 @@ vec3 mask_weights_alpha(vec2 coord, float mask_intensity, int phosphor_layout, o
     return triad_weights;
   }
 
-  else if(phosphor_layout == 20){
-    // tatemask
-    vec3 tatemask[4][4] = {
-      {green, magenta, green, magenta},
-      {black, blue,    green, red},
-      {green, magenta, green, magenta},
-      {green, red,     black, blue}
-    };
-
-    tile_y = int(floor(mod(coord.y, 4.0)));
-    tile_x = int(floor(mod(coord.x, 4.0)));
-
-    triad_weights = tatemask[tile_y][tile_x];
-    alpha = 18./48.;
-    return triad_weights;
-  }
-
-  else if(phosphor_layout == 21){
+  else if(phosphor_layout == 17){
     // HDR slot mask
     vec3 slot[4][8] = {
       {red,   green, blue,  black, red,   green, blue,  black},
@@ -459,29 +406,41 @@ vec3 mask_weights_alpha(vec2 coord, float mask_intensity, int phosphor_layout, o
     return triad_weights;
   }
 
-  else if(phosphor_layout == 22){
-    // black and white aperture
-    vec3 bw3[3] = vec3[](black, white, white);
+  else if(phosphor_layout == 18){
+    // Flatron slit mask for RGB panels
+    vec3 slit[4][3] = {
+      {red,   green, blue },
+      {red,   green, blue },
+      {red,   green, blue },
+      {black, black, black}
+    };
 
+    tile_y = int(floor(mod(coord.y, 4.0)));
     tile_x = int(floor(mod(coord.x, 3.0)));
 
-    triad_weights = bw3[tile_x];
-    alpha = 2./3.;
+    triad_weights = slit[tile_y][tile_x];
+    alpha = 9./36.;
     return triad_weights;
   }
 
-  else if(phosphor_layout == 23){
-    // black and white aperture (4k)
-    vec3 bw4[4] = vec3[](black, black, white, white);
-
-    tile_x = int(floor(mod(coord.x, 4.0)));
-
-    triad_weights = bw4[tile_x];
-    alpha = 0.5;
+  // --- shadow mask ---
+  else if(phosphor_layout == 19){
+    // 2x2 shadow mask for RGB panels
+    vec3 inverse_aperture = mix(green, magenta, floor(mod(coord.x, 2.0)));
+    triad_weights = mix(aperture_weights, inverse_aperture, floor(mod(coord.y, 2.0)));
+    alpha = 6./12.;
     return triad_weights;
   }
 
-  else if(phosphor_layout == 24){
+  else if(phosphor_layout == 20){
+    // 2x2 shadow mask for RBG panels
+    vec3 inverse_aperture = mix(blue, yellow, floor(mod(coord.x, 2.0)));
+    triad_weights = mix(mix(yellow, blue, floor(mod(coord.x, 2.0))), inverse_aperture, floor(mod(coord.y, 2.0)));
+    alpha = 6./12.;
+    return triad_weights;
+  }
+
+  else if(phosphor_layout == 21){
     // shadow mask
     vec3 shadow[6][10] = {
       {green, cyan, blue, blue, blue, red, red, red, yellow, green},
@@ -500,6 +459,109 @@ vec3 mask_weights_alpha(vec2 coord, float mask_intensity, int phosphor_layout, o
     return triad_weights;
   }
 
+  else if(phosphor_layout == 22){
+    // Danube round-hole shadow mask for RGB panels
+    vec3 round_dot[2][2] = {
+      {green, red  },
+      {blue,  black}
+    };
+
+    tile_y = int(floor(mod(coord.y, 2.0)));
+    tile_x = int(floor(mod(coord.x, 2.0)));
+
+    triad_weights = round_dot[tile_y][tile_x];
+    alpha = 3./12.;
+    return triad_weights;
+  }
+
+  // --- delta ---
+  else if(phosphor_layout == 23){
+    // delta_1_4x1_rgb
+    vec3 delta1[2][4] = {
+      {red,  green, blue, black},
+      {blue, black, red,  green}
+    };
+
+    tile_y = int(floor(mod(coord.y, 2.0)));
+    tile_x = int(floor(mod(coord.x, 4.0)));
+
+    triad_weights = delta1[tile_y][tile_x];
+    alpha = 6./24.;
+    return triad_weights;
+  }
+
+  else if(phosphor_layout == 24){
+    // delta_2_4x1_rgb
+    vec3 delta2[2][4] = {
+      {red, yellow, cyan, blue},
+      {cyan, blue, red, yellow}
+    };
+
+    tile_y = int(floor(mod(coord.y, 2.0)));
+    tile_x = int(floor(mod(coord.x, 4.0)));
+
+    triad_weights = delta2[tile_y][tile_x];
+    alpha = 12./24.;
+    return triad_weights;
+  }
+
+  else if(phosphor_layout == 25){
+    // delta_2_4x2_rgb
+    vec3 delta4[4][4] = {
+      {red,  yellow, cyan, blue},
+      {red,  yellow, cyan, blue},
+      {cyan, blue,   red,  yellow},
+      {cyan, blue,   red,  yellow}
+    };
+
+    tile_y = int(floor(mod(coord.y, 4.0)));
+    tile_x = int(floor(mod(coord.x, 4.0)));
+
+    triad_weights = delta4[tile_y][tile_x];
+    alpha = 24./48.;
+    return triad_weights;
+  }
+
+  // --- mono / special ---
+  else if(phosphor_layout == 26){
+    // tatemask
+    vec3 tatemask[4][4] = {
+      {green, magenta, green, magenta},
+      {black, blue,    green, red},
+      {green, magenta, green, magenta},
+      {green, red,     black, blue}
+    };
+
+    tile_y = int(floor(mod(coord.y, 4.0)));
+    tile_x = int(floor(mod(coord.x, 4.0)));
+
+    triad_weights = tatemask[tile_y][tile_x];
+    alpha = 18./48.;
+    return triad_weights;
+  }
+
+  else if(phosphor_layout == 27){
+    // black and white aperture
+    vec3 bw3[3] = vec3[](black, white, white);
+
+    tile_x = int(floor(mod(coord.x, 3.0)));
+
+    triad_weights = bw3[tile_x];
+    alpha = 2./3.;
+    return triad_weights;
+  }
+
+  else if(phosphor_layout == 28){
+    // black and white aperture (4k)
+    vec3 bw4[4] = vec3[](black, black, white, white);
+
+    tile_x = int(floor(mod(coord.x, 4.0)));
+
+    triad_weights = bw4[tile_x];
+    alpha = 0.5;
+    return triad_weights;
+  }
+
   else return triad_weights;
 }
 
@@ -507,9 +569,11 @@ vec3 mask_weights_alpha(vec2 coord, float mask_intensity, int phosphor_layout, o
 float intersect(vec2 xy, vec2 sinangle, vec2 cosangle)
 {
   float A = dot(xy,xy) + view_distance*view_distance;
-  float B = 2.0*(curvature_radius*(dot(xy,sinangle) - view_distance*cosangle.x*cosangle.y) - view_distance*view_distance);
+  float B = 2.0*(curvature_radius*(dot(xy,sinangle) - view_distance*cosangle.x*cosangle.y)
+                 - view_distance*view_distance);
   float C = view_distance*view_distance + 2.0*curvature_radius*view_distance*cosangle.x*cosangle.y;
-  return (-B-sqrt(B*B-4.0*A*C))/(2.0*A);
+  float disc = B*B - 4.0*A*C;
+  return (-B-sqrt(max(disc, 0.0)))/(2.0*A);
 }
 
 vec2 bkwtrans(vec2 xy, vec2 sinangle, vec2 cosangle)
@@ -523,7 +587,9 @@ vec2 bkwtrans(vec2 xy, vec2 sinangle, vec2 cosangle)
   float A = dot(tang,tang)+1.0;
   float B = -2.0*dot(poc,tang);
   float C = dot(poc,poc)-1.0;
-  float a = (-B+sqrt(B*B-4.0*A*C))/(2.0*A);
+  float disc = B*B - 4.0*A*C;
+  float a = (-B+sqrt(max(disc, 0.0)))/(2.0*A);
+  a = clamp(a, -1.0, 1.0);
   vec2 uv = (pt-a*sinangle)/cosangle;
   float r = max(abs(curvature_radius*acos(a)), 1e-5);
   return uv*r/sin(r/curvature_radius);
@@ -540,7 +606,8 @@ vec2 fwtrans(vec2 uv, vec2 sinangle, vec2 cosangle)
 
 vec3 maxscale(vec2 sinangle, vec2 cosangle)
 {
-  vec2 c = bkwtrans(-curvature_radius*sinangle/(1.0 + curvature_radius/view_distance*cosangle.x*cosangle.y), sinangle, cosangle);
+  vec2 c = bkwtrans(-curvature_radius*sinangle/(1.0 + curvature_radius/view_distance*cosangle.x*cosangle.y),
+                    sinangle, cosangle);
   vec2 a = vec2(0.5,0.5)*vec2(aspect_x, aspect_y);
   vec2 lo = vec2(fwtrans(vec2(-a.x,c.y), sinangle, cosangle).x,
                  fwtrans(vec2(c.x,-a.y), sinangle, cosangle).y)/vec2(aspect_x, aspect_y);
@@ -562,22 +629,22 @@ float rounded_corner_mask(vec2 uv)
   vec2 overscale = vec2(overscan_x, overscan_y);
   uv = (uv - vec2(0.5)) * overscale + vec2(0.5);
   uv = min(uv, vec2(1.0)-uv) * vec2(aspect_x, aspect_y);
-  vec2 corner_dist_min = vec2(corner_radius);
-  uv = (corner_dist_min - min(uv,corner_dist_min));
+  float corner_radius_edge = max(corner_radius, 1e-6);
+  uv = vec2(corner_radius_edge) - min(uv, vec2(corner_radius_edge));
   float corner_dist = sqrt(dot(uv,uv));
-  return clamp((max(corner_dist_min.x,1e-3)-corner_dist)*corner_smooth,0.0, 1.0);
+  return clamp((1.0 - corner_dist/corner_radius_edge)*corner_sharpness, 0.0, 1.0);
 }
 
 // scanline beam profile
 vec4 scanline_weights(float distance, vec4 color)
 {
-  const vec4 TWO   = vec4(2.0, 2.0, 2.0, 2.0);
-  const vec4 HALF  = vec4(0.5, 0.5, 0.5, 0.5);
-  const vec4 PT6   = vec4(0.6, 0.6, 0.6, 0.6);
-  const vec4 PT2   = vec4(0.2, 0.2, 0.2, 0.2);
-  vec4 color_sq  = color * color;
+  const vec4 TWO = vec4(2.0, 2.0, 2.0, 2.0);
+  const vec4 HALF = vec4(0.5, 0.5, 0.5, 0.5);
+  const vec4 PT6 = vec4(0.6, 0.6, 0.6, 0.6);
+  const vec4 PT2 = vec4(0.2, 0.2, 0.2, 0.2);
+  vec4 color_sq = color * color;
   vec4 beam_width = TWO + TWO * (color_sq * color_sq);
-  vec4 beam_dist = vec4(distance/scanline_weight);
+  vec4 beam_dist = vec4(distance/scanline_width);
   vec4 beam_t = beam_dist * inversesqrt(HALF*beam_width);
   vec4 beam_e = exp(-pow(beam_t, beam_width));
   vec4 beam_den = PT6 + PT2*beam_width;
@@ -607,7 +674,8 @@ vec3 sample_halation_blur(vec2 uv, vec2 tex_ratio)
   uv = min(uv, vec2(1.0,1.0)-uv) * vec2(aspect_x, aspect_y) * vec2(1.0/halation_sigma, 1.0/halation_sigma);
   vec2 edge_atten = exp(-uv*uv);
   // erf approximation: smooth falloff to zero at screen edges
-  uv = (step(vec2(0.0,0.0),uv)-vec2(0.5,0.5)) * sqrt(vec2(1.0,1.0)-edge_atten) * (vec2(1.0,1.0) + vec2(0.1749,0.1749)*edge_atten) + vec2(0.5,0.5);
+  uv = (step(vec2(0.0,0.0),uv)-vec2(0.5,0.5)) * sqrt(vec2(1.0,1.0)-edge_atten)
+     * (vec2(1.0,1.0) + vec2(0.1749,0.1749)*edge_atten) + vec2(0.5,0.5);
   return halation_base * vec3(uv.x * uv.y * (u.x*u.y));
 }
 
@@ -624,12 +692,13 @@ float4 main_fragment
   vec2 src_size = vec2(IN.video_size.x, IN.video_size.y);
 
   // curvature precomputed values derived from tilt angles
-  vec2 tilt_rad      = vec2(tilt_x, tilt_y);
+  vec2 tilt_rad = vec2(tilt_x, tilt_y);
   vec2 tilt_sin = vec2(sin(tilt_rad.x), sin(tilt_rad.y));
   vec2 tilt_cos = vec2(cos(tilt_rad.x), cos(tilt_rad.y));
-  vec3 curv_stretch  = maxscale(tilt_sin, tilt_cos);
+  vec3 curv_stretch = maxscale(tilt_sin, tilt_cos);
   // interlace detect: enable 2x vertical offset when output height >= 400 (upstream default)
-  vec2 il_factor = vec2(1.0, clamp(floor(IN.video_size.y/(floor(interlace_sim + 0.5) == 1 ? 400.0 : 1000.0)), 1.0, 2.0));
+  vec2 il_factor = vec2(1.0, clamp(floor(IN.video_size.y/(floor(interlace_sim + 0.5) == 1 ? 400.0 : 1000.0)),
+                                   1.0, 2.0));
   vec2 src_step = vec2(il_factor.x/src_size.x, il_factor.y/src_size.y);
 
   // texel coordinates of the active pixel
@@ -689,26 +758,26 @@ float4 main_fragment
   }
 
   // vertical sampling: two rows (current + next) in native source-pixel distance
-  float row0_y  = xy.y;                    // current source row
+  float row0_y = xy.y;                    // current source row
   float row1_y = xy.y + src_step.y;          // next source row
 
   // S-Video blur: shared 4 Lanczos taps; blur path adds 2 outer taps and 6-tap w_row0.
   float wm1 = coeffs.x, w0 = coeffs.y, wp1 = coeffs.z, wp2 = coeffs.w;
   vec4 t_m1 = sample_linear(vec2(xy.x - src_step.x,     row0_y),  tex_ratio);
-  vec4 t_0  = sample_linear(vec2(xy.x,               row0_y),  tex_ratio);
+  vec4 t_0 = sample_linear(vec2(xy.x,               row0_y),  tex_ratio);
   vec4 t_p1 = sample_linear(vec2(xy.x + src_step.x,     row0_y),  tex_ratio);
   vec4 t_p2 = sample_linear(vec2(xy.x + 2.0*src_step.x, row0_y),  tex_ratio);
   vec4 u_m1 = sample_linear(vec2(xy.x - src_step.x,     row1_y), tex_ratio);
-  vec4 u_0  = sample_linear(vec2(xy.x,               row1_y), tex_ratio);
+  vec4 u_0 = sample_linear(vec2(xy.x,               row1_y), tex_ratio);
   vec4 u_p1 = sample_linear(vec2(xy.x + src_step.x,     row1_y), tex_ratio);
   vec4 u_p2 = sample_linear(vec2(xy.x + 2.0*src_step.x, row1_y), tex_ratio);
   vec4 row0_color, row1_color;
   if (s_video_blur > 0.001) {
-    float sv_q  = 0.25 * s_video_blur;
+    float sv_q = 0.25 * s_video_blur;
     float sv_cx = wm1, sv_cy = w0, sv_cz = wp1, sv_cw = wp2;
     float k_neg2 = sv_q * sv_cx;
     float k_neg1 = sv_cx + sv_q * (sv_cy - 2.0*sv_cx);
-    float k_ctr  = sv_cy + sv_q * (sv_cx + sv_cz - 2.0*sv_cy);
+    float k_ctr = sv_cy + sv_q * (sv_cx + sv_cz - 2.0*sv_cy);
     float k_pos1 = sv_cz + sv_q * (sv_cy + sv_cw - 2.0*sv_cz);
     float k_pos2 = sv_cw + sv_q * (sv_cz - 2.0*sv_cw);
     float k_pos3 = sv_q * sv_cw;
@@ -716,20 +785,20 @@ float4 main_fragment
     vec4 t_p3 = sample_linear(vec2(xy.x + 3.0*src_step.x, row0_y),  tex_ratio);
     vec4 u_m2 = sample_linear(vec2(xy.x - 2.0*src_step.x, row1_y), tex_ratio);
     vec4 u_p3 = sample_linear(vec2(xy.x + 3.0*src_step.x, row1_y), tex_ratio);
-    row0_color  = t_m2*k_neg2 + t_m1*k_neg1 + t_0*k_ctr + t_p1*k_pos1 + t_p2*k_pos2 + t_p3*k_pos3;
+    row0_color = t_m2*k_neg2 + t_m1*k_neg1 + t_0*k_ctr + t_p1*k_pos1 + t_p2*k_pos2 + t_p3*k_pos3;
     row1_color = u_m2*k_neg2 + u_m1*k_neg1 + u_0*k_ctr + u_p1*k_pos1 + u_p2*k_pos2 + u_p3*k_pos3;
   } else {
-    row0_color  = t_m1*wm1 + t_0*w0 + t_p1*wp1 + t_p2*wp2;
+    row0_color = t_m1*wm1 + t_0*w0 + t_p1*wp1 + t_p2*wp2;
     row1_color = u_m1*wm1 + u_0*w0 + u_p1*wp1 + u_p2*wp2;
   }
-  row0_color  = clamp(row0_color,  0.0, 1.0);
+  row0_color = clamp(row0_color,  0.0, 1.0);
   row1_color = clamp(row1_color, 0.0, 1.0);
 
   // motion blur: 50/50 blend with the previous raw frame (PREV1); one tap per beam row.
   if (floor(motion_blur + 0.5) == 1) {
-    vec3 prev_row0  = sample_linear_sampler(xy,                       tex_ratio, PREV1).rgb;
+    vec3 prev_row0 = sample_linear_sampler(xy,                       tex_ratio, PREV1).rgb;
     vec3 prev_row1 = sample_linear_sampler(vec2(xy.x, row1_y),         tex_ratio, PREV1).rgb;
-    row0_color.rgb  = (row0_color.rgb  + prev_row0 ) * 0.5;
+    row0_color.rgb = (row0_color.rgb  + prev_row0 ) * 0.5;
     row1_color.rgb = (row1_color.rgb + prev_row1) * 0.5;
   }
 
@@ -743,7 +812,7 @@ float4 main_fragment
       scanline_weights(abs((DIST) + beam_offset_y), (ROW)) + \
       scanline_weights(abs((DIST) - beam_offset_y), (ROW)) ) * INV3
 
-  vec4 w_row0  = BEAM_W(px_fract.y,        row0_color);
+  vec4 w_row0 = BEAM_W(px_fract.y,        row0_color);
   vec4 w_row1 = BEAM_W(1.0 - px_fract.y,  row1_color);
 
   // Vertical glow spill: symmetrical unit-sum energy bleed between adjacent scanlines;
@@ -752,7 +821,7 @@ float4 main_fragment
     float v_spill = 0.08 * pixel_glow;  // max 8% spill between rows at glow=1
     float v_keep = 1.0 - v_spill;
     vec4 w_row0_save = w_row0;
-    w_row0  = w_row0  * v_keep + w_row1 * v_spill;
+    w_row0 = w_row0  * v_keep + w_row1 * v_spill;
     w_row1 = w_row1 * v_keep + w_row0_save   * v_spill;
   }
 
@@ -778,15 +847,15 @@ float4 main_fragment
   // mask_bright_scale: no upper clamp, proportional to output/source pixel ratio
   float mask_bright_scale = max(mask_dark_level / max(tex_size1.x * tex_size1.y, 1.0), 1e-4);
   // average darkening factor of the mask
-  float mask_dark_base = 1.0 - mask_strength * (1.0 - mask_brightboost);
+  float mask_dark_base = 1.0 - mask_strength * (1.0 - mask_bright_boost);
   float mask_avg_factor = mix(mask_dark_base, 1.0, mask_bright_scale);
   // colour of the dark/bright mask pixels
-  float mask_dark_weight   = 1.0 - mask_strength;
-  float mask_bright_weight = mask_strength * mask_brightboost;
+  float mask_dark_weight = 1.0 - mask_strength;
+  float mask_bright_weight = mask_strength * mask_bright_boost;
   vec3 color_dark_triad = mask_dark_weight * beam_result + mask_bright_weight * beam_result * beam_result;
   float inv_bright_scale = 1.0 / mask_bright_scale;
   float inv_bright_sub1 = inv_bright_scale - 1.0;
-  vec3  inv_bright_avg = vec3(inv_bright_scale * mask_avg_factor);
+  vec3 inv_bright_avg = vec3(inv_bright_scale * mask_avg_factor);
   // colour of the bright mask pixels
   vec3 color_bright_triad = inv_bright_avg * beam_result - inv_bright_sub1 * color_dark_triad;
 
@@ -809,7 +878,7 @@ float4 main_fragment
     // History afterglow: 1 tap per frame at the main-beam centre
     #define PHOS_FRAME(SAMP, DECAY) \
     { \
-        vec4 prev_pixel  = sample_linear_sampler(xy_prev, tex_ratio, (SAMP)); \
+        vec4 prev_pixel = sample_linear_sampler(xy_prev, tex_ratio, (SAMP)); \
         vec3 phos_prev = prev_pixel.rgb; \
         vec3 phos_dark = mask_dark_weight*phos_prev + mask_bright_weight*phos_prev*phos_prev; \
         vec3 phos_bright = inv_bright_avg*phos_prev - inv_bright_sub1*phos_dark; \
@@ -827,8 +896,7 @@ float4 main_fragment
     out_linear += phosphor_tail;
     out_encoded = pow(clamp(out_linear, 0.0, 1.0), vec3(1.0 / display_gamma));
   }
-  else
-  {
+  else {
     // same clamp as the phosphor branch above
     out_encoded = pow(clamp(out_linear, 0.0, 1.0), vec3(1.0 / display_gamma));
   }
@@ -842,12 +910,12 @@ float4 main_fragment
   const vec3 LUMA709 = vec3(0.2126, 0.7152, 0.0722);
 
   // 1. NTSC colour space
-  if (ntsc_chroma > 0.01)
-      out_encoded = lerp(out_encoded, ntsc_to_srgb(out_encoded), ntsc_chroma);
+  if (ntsc_blend > 0.01)
+      out_encoded = lerp(out_encoded, ntsc_to_srgb(out_encoded), ntsc_blend);
 
-  // 2+3. black level (IRE) + exposure (affine scale/offset)
-  float black_offset    = black_level_ire * 0.01;
-  float black_exp_gain  = (100.0 / (100.0 - black_level_ire)) * exposure;
+  // 2+3. black level (IRE) + image_brightness (affine scale/offset)
+  float black_offset = black_level_ire * 0.01;
+  float black_exp_gain = (100.0 / (100.0 - black_level_ire)) * image_brightness;
   out_encoded = clamp((out_encoded - vec3(black_offset)) * black_exp_gain, ZERO3, ONE3);
 
   // 4. colour temperature (Rec.709 luminance preserving)
@@ -855,7 +923,7 @@ float4 main_fragment
   {
       vec3 white_point = kelvin_to_rgb(6500.0 + color_temp_k);
       vec3 color_temp_rgb = out_encoded * white_point;
-      float luma_before  = dot(out_encoded,   LUMA709);
+      float luma_before = dot(out_encoded,   LUMA709);
       float luma_after = dot(color_temp_rgb, LUMA709);
       color_temp_rgb *= luma_before / max(luma_after, 1e-5);
       out_encoded = clamp(color_temp_rgb, ZERO3, ONE3);

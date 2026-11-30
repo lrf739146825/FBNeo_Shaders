@@ -7,99 +7,98 @@
   参数名                   当前值  范围           步长  作用
   --------------------------------------------------------------------------------------------------
   ■ 荫罩 / Mask
-  mask_pattern                  1  1~24              1  荫罩图案编号 (1-24)，见第四节
+  mask_pattern                  1  1~28              1  荫罩图案编号 (1-28)，见第四节
   mask_strength               0.4  0~1            0.05  荫罩暗缝强度
-  mask_brightboost            0.5  0~1            0.05  亮条增亮补偿
+  mask_bright_boost           0.5  0~1            0.05  亮条增亮补偿
   mask_scale                    1  1~8               1  荫罩单元缩放倍数（整数，见第四节）
   ■ 伽马与亮度 / Gamma & Luminance
   crt_gamma                   2.2  0.7~4          0.05  CRT 输入伽马 (解码)
   display_gamma               2.2  0.7~4          0.05  显示器输出伽马 (编码)
   crt_luminance              0.85  0~1            0.01  CRT 峰值亮度
-  scanline_weight             0.3  0.1~0.5        0.01  扫描线束宽权重（越大扫描线越弱）
+  scanline_width              0.3  0.1~0.5        0.01  扫描线束宽（越大扫描线越弱）
   ■ 光晕与辉光 / Halation & Glow
   halation                    0.1  0~0.3          0.01  光晕强度
   halation_width              0.5  0.1~4           0.1  光晕模糊半径
-  pixel_glow                  0.0  0~1            0.05  像素中心荧光辉光
+  pixel_glow                  0.0  0~1            0.05  像素中心辉光（≥0.3 效果明显）
   s_video_blur                0.0  0~1            0.05  S-Video 水平 3-tap 低通柔化
   ■ 几何与曲率 / Geometry & Curvature
   curvature_enable              1  0~1               1  屏幕曲率开关
-  curvature_radius            3.5  0.5~10          0.1  曲率半径 R
-  view_distance                 2  0.1~10          0.1  观察距离 d
+  curvature_radius            3.5  0.5~10          0.1  曲率半径
+  view_distance                 2  0.1~10          0.1  观看距离
   tilt_x                        0  -1~1           0.01  屏幕水平倾斜
   tilt_y                        0  -1~1           0.01  屏幕垂直倾斜
   corner_radius              0.01  0~0.1          0.01  圆角半径
-  corner_smooth              1000  100~2000        100  圆角边缘平滑度
+  corner_sharpness             10  1~100             1  圆角边缘锐度
   overscan_x                    1  0.8~1.2       0.005  水平过扫描
   overscan_y                    1  0.8~1.2       0.005  垂直过扫描
-  aspect_x                      1  0.3~1          0.01  像素宽高比 X
-  aspect_y                   0.75  0.3~1          0.01  像素宽高比 Y
+  aspect_x                      1  0.3~1          0.01  屏幕宽高比 X
+  aspect_y                   0.75  0.3~1          0.01  屏幕宽高比 Y
   ■ 余辉 / 隔行 / 运动 / Phosphor & Motion
-  phosphor_decay              2.2  0.5~3          0.05  余辉衰减指数
-  phosphor_persistence       0.02  0~0.2          0.01  余辉残留幅度
-  interlace_sim                 1  0~1               1  隔行模拟开关
-  motion_blur                   0  0~1               1  运动模糊 (帧混合)
+  phosphor_decay              2.2  2.0~3          0.05  余辉衰减速度
+  phosphor_persistence       0.02  0~0.2          0.01  余辉残留强度
+  interlace_sim                 1  0~1               1  隔行模拟开关（信号高度≥400）
+  motion_blur                   0  0~1               1  运动模糊
   ■ 色彩与曝光 / Color & Exposure
   color_saturation              1  0~2            0.05  色彩饱和度
-  ntsc_chroma                 0.8  0~1             0.1  NTSC 色度强度
+  ntsc_blend                  0.8  0~1             0.1  NTSC 色彩空间混合
   black_level_ire               1  -7.5~7.5        0.5  黑位 (IRE)
-  exposure                      1  0.1~2          0.05  曝光增益
-  color_temp_k               1000  -2800~2800      100  色温偏移 K (+冷/-暖)
-
-pixel_glow 按取值比例压制 Lanczos2 负旁瓣（保留 1-取值），压下能量按 60% 中心 + 20% 左 +
-  20% 右重新分配；整体亮度不变，垂直行间溢出最多 8%。
-s_video_blur 为水平 3-tap 低通 (0.25 / 0.50 / 0.25)：该核在 Lanczos2 重建之前折入，精确
-  等价于 6-tap 核 (x-2 .. x+3)，权重和恒为 1、亮度不变；取值越大画面越柔和，取值 0 时
-  完全走原锐利 4-tap 路径，零额外采样。
+  image_brightness              1  0.1~2          0.05  图像亮度
+  color_temp_k               1000  -2800~2800      100  色温调整 K (+冷/-暖)
 
 【二、调参速查】
 
-  更锐利 / 像素风           ->  pixel_glow 0~0.1、scanline_weight 0.4~0.45、mask_strength 0.2~0.3
+  更锐利 / 像素风           ->  pixel_glow 0~0.1、scanline_width 0.4~0.45、mask_strength 0.2~0.3
   更柔和 / 真实 CRT         ->  pixel_glow 0.4~0.6、halation 0.1~0.15、halation_width 0.6~1.0、
                                 phosphor_persistence 0.03~0.05
   S-Video 信号感            ->  s_video_blur 0.3~1.0（水平柔化，取值越大越朦胧；0 关闭）
-  画面更亮                  ->  crt_luminance 提到 0.95+、exposure 1.05~1.15；过曝再降
-                                mask_brightboost
-  更暗 / 电影感             ->  crt_luminance 0.6~0.7、exposure 0.9、black_level_ire 2~3
-  关掉屏幕弯曲              ->  curvature_enable = 0、corner_radius = 0
-  扫描线过重                ->  升 scanline_weight，或升 mask_brightboost 抵消暗化
+  画面更亮                  ->  crt_luminance 提到 0.95+、image_brightness 1.05~1.15；过曝再降
+                                mask_bright_boost
+  更暗 / 电影感             ->  crt_luminance 0.6~0.7、image_brightness 0.9、black_level_ire 2~3
+  关掉屏幕弯曲              ->  curvature_enable = 0、corner_radius = 0（此时无圆角）
+  扫描线过重                ->  升 scanline_width，或升 mask_bright_boost 抵消暗化
   荫罩看不清                ->  见第四节，按输出分辨率挑单元大小（编号越大越粗）
   暖色调 / 冷色调           ->  color_temp_k -500~-1500 偏暖；+500~+1500 偏冷
-  NTSC 彩边过重             ->  ntsc_chroma 降到 0.4~0.6，或设 0 关闭
+  NTSC 色彩过重             ->  ntsc_blend 降到 0.4~0.6，或设 0 关闭
   拖尾 / 重影               ->  phosphor_persistence 降到 0.01、motion_blur = 0
 
 【三、整体配方】
 
-  干净锐利 (Sharp)          ->  pixel_glow=0.05, scanline_weight=0.4, mask_strength=0.25,
+  干净锐利 (Sharp)          ->  pixel_glow=0.2, scanline_width=0.4, mask_strength=0.25,
                                 halation=0.05
-  温暖家用电视 (Warm TV)    ->  crt_luminance=0.9, color_temp_k=-800, ntsc_chroma=0.6,
+  温暖家用电视 (Warm TV)    ->  crt_luminance=0.9, color_temp_k=-800, ntsc_blend=0.6,
                                 phosphor_persistence=0.03
   纯平面板 (Flat)           ->  curvature_enable=0, corner_radius=0, pixel_glow=0.2,
-                                scanline_weight=0.5
-  复古 NTSC 录像机          ->  ntsc_chroma=0.9, phosphor_persistence=0.05, halation=0.15,
+                                scanline_width=0.5
+  复古 NTSC 录像机          ->  ntsc_blend=0.9, phosphor_persistence=0.05, halation=0.15,
                                 halation_width=1.0
   无余辉竞技 (Competitive)  ->  phosphor_persistence=0, motion_blur=0, pixel_glow=0,
-                                scanline_weight=0.45
+                                scanline_width=0.45
 
 【四、荫罩图案对照】
 
+  按荫罩家族分组：荫栅 (1-9) -> 槽孔/沟槽 (10-18) -> 点状 (19-22) -> 三角 (23-25)
+  -> 单色/特殊 (26-28)。
+
      No   Pattern                                      No   Pattern
   --------------------------------------------------------------------------------------------------
-      1   aperture grille (RGB)                        13   delta 2x4x2 (RGB)
-      2   2x2 shadow mask (RGB)                        14   slot mask (RGB, wide)
-      3   slot mask (RGB)                              15   slot 2x4x4 (RGB)
-      4   aperture grille (RBG)                        16   slot mask (RBG)
-      5   2x2 shadow mask (RBG)                        17   slot 2x5x4 (BGR)
-      6   aperture 1x4 (RGB)                           18   slot 2x5x4 (RGB)
-      7   aperture 2x5 (BGR)                           19   aperture 2x5 (BGR, variant)
-      8   aperture 3x6 (RGB)                           20   tate mask (vertical bars)
-      9   aperture 2x4 (RGB)                           21   HDR slot mask
-     10   aperture 3x6 (RGB, low TVL)                  22   black & white aperture
-     11   delta 1x4x1 (RGB)                            23   black & white aperture (4K)
-     12   delta 2x4x1 (RGB)                            24   shadow mask
+      1   aperture grille (RGB)                        15   slot 2x5x4 (RGB)
+      2   aperture grille (RBG)                        16   aperture 2x5 (BGR, variant)
+      3   Trinitron grille (RGB)                       17   HDR slot mask
+      4   DiamondTron grille (BGR)                     18   Flatron slit mask (RGB)
+      5   aperture 1x4 (RGB)                           19   2x2 shadow mask (RGB)
+      6   aperture 2x5 (BGR)                           20   2x2 shadow mask (RBG)
+      7   aperture 3x6 (RGB)                           21   shadow mask
+      8   aperture 2x4 (RGB)                           22   Danube round-hole shadow mask
+      9   aperture 3x6 (RGB, low TVL)                  23   delta 1x4x1 (RGB)
+     10   slot mask (RGB)                              24   delta 2x4x1 (RGB)
+     11   slot mask (RGB, wide)                        25   delta 2x4x2 (RGB)
+     12   slot 2x4x4 (RGB)                             26   tate mask (vertical bars)
+     13   slot mask (RBG)                              27   black & white aperture
+     14   slot 2x5x4 (BGR)                             28   black & white aperture (4K)
 
 图案按输出物理像素平铺，经 mask_scale 放大单元大小；分辨率越高图案越细。
 mask_scale=1 时 1 荫罩单元 = 1 输出像素（默认、与原行为一致）；设为 2/3/4/6/8 可把单元
   整体放大相应倍数，适合 2K/4K 等高分屏拉回可见密度，整数取值可避免摩尔纹。
-编号越大单元通常越大；RBG / BGR 表示子像素顺序对调 (R/B 互换)。
+同族图案相邻排列；RBG / BGR 表示子像素顺序对调 (R/B 互换)。
 
 ====================================================================================================
