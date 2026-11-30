@@ -39,7 +39,7 @@ out_vertex main_vertex
   return OUT;
 }
 
-float3 TEX2D(float2 uv, float2 tex_ratio)
+float3 sample_gamma(float2 uv, float2 tex_ratio)
 {
   float3 c = tex2D(decal, float2(uv.x * tex_ratio.x, uv.y * tex_ratio.y)).rgb;
   return pow(c, float3(crt_gamma));
@@ -55,27 +55,27 @@ float4 main_fragment
                             IN.video_size.y / IN.texture_size.y);
   float2 uv01 = float2(VAR.texCoord.x / tex_ratio.x, VAR.texCoord.y / tex_ratio.y);
 
-  // wid: blur radius in source texels, measured along THIS pass's axis (x).
-  float wid = halation_width * IN.video_size.x / (320.0 * aspect_x);
-  float k   = 1.0 / wid / wid;
-  // one vectorised exp() instead of four scalar exp() calls
-  float4 coeffs = exp(float4(-1.0, -4.0, -9.0, -16.0) * k);
+  // sigma_px: blur radius in source texels, measured along THIS pass's axis (x).
+  float sigma_px = halation_width * IN.video_size.x / (320.0 * aspect_x);
+  float gauss_k = 1.0 / (sigma_px * sigma_px);
+  // one vectorised exp() call
+  float4 coeffs = exp(float4(-1.0, -4.0, -9.0, -16.0) * gauss_k);
 
-  float onex = 1.0 / IN.video_size.x;
+  float src_px = 1.0 / IN.video_size.x;
 
   float3 sum = float3(0.0, 0.0, 0.0);
-  sum += TEX2D(float2(uv01.x - 4.0 * onex, uv01.y), tex_ratio) * coeffs.w;
-  sum += TEX2D(float2(uv01.x - 3.0 * onex, uv01.y), tex_ratio) * coeffs.z;
-  sum += TEX2D(float2(uv01.x - 2.0 * onex, uv01.y), tex_ratio) * coeffs.y;
-  sum += TEX2D(float2(uv01.x - 1.0 * onex, uv01.y), tex_ratio) * coeffs.x;
-  sum += TEX2D(uv01, tex_ratio);
-  sum += TEX2D(float2(uv01.x + 1.0 * onex, uv01.y), tex_ratio) * coeffs.x;
-  sum += TEX2D(float2(uv01.x + 2.0 * onex, uv01.y), tex_ratio) * coeffs.y;
-  sum += TEX2D(float2(uv01.x + 3.0 * onex, uv01.y), tex_ratio) * coeffs.z;
-  sum += TEX2D(float2(uv01.x + 4.0 * onex, uv01.y), tex_ratio) * coeffs.w;
+  sum += sample_gamma(float2(uv01.x - 4.0 * src_px, uv01.y), tex_ratio) * coeffs.w;
+  sum += sample_gamma(float2(uv01.x - 3.0 * src_px, uv01.y), tex_ratio) * coeffs.z;
+  sum += sample_gamma(float2(uv01.x - 2.0 * src_px, uv01.y), tex_ratio) * coeffs.y;
+  sum += sample_gamma(float2(uv01.x - 1.0 * src_px, uv01.y), tex_ratio) * coeffs.x;
+  sum += sample_gamma(uv01, tex_ratio);
+  sum += sample_gamma(float2(uv01.x + 1.0 * src_px, uv01.y), tex_ratio) * coeffs.x;
+  sum += sample_gamma(float2(uv01.x + 2.0 * src_px, uv01.y), tex_ratio) * coeffs.y;
+  sum += sample_gamma(float2(uv01.x + 3.0 * src_px, uv01.y), tex_ratio) * coeffs.z;
+  sum += sample_gamma(float2(uv01.x + 4.0 * src_px, uv01.y), tex_ratio) * coeffs.w;
 
   float norm = 1.0 / (1.0 + 2.0 * (coeffs.x + coeffs.y + coeffs.z + coeffs.w));
 
-  float3 col = sum * norm;
-  return float4(pow(col, vec3(1.0/crt_gamma)), 1.0);
+  float3 blur_out = sum * norm;
+  return float4(pow(blur_out, vec3(1.0/crt_gamma)), 1.0);
 }

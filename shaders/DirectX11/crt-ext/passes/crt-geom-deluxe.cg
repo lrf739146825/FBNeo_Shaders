@@ -3,6 +3,7 @@
 #pragma parameter mask_pattern         "Mask Pattern (1-24)"            1.0    1.0     24.0   1.0
 #pragma parameter mask_strength        "Mask Triad Darkness"            0.4    0.0     1.0    0.05
 #pragma parameter mask_brightboost     "Mask Triad Brightness Boost"    0.5    0.0     1.0    0.05
+#pragma parameter mask_scale           "Mask Scale (1-8)"               1.0    1.0     8.0    1.0
 #pragma parameter crt_gamma            "CRT Input Gamma"                2.2    0.7     4.0    0.05
 #pragma parameter display_gamma        "Display Output Gamma"           2.2    0.7     4.0    0.05
 #pragma parameter crt_luminance        "CRT Peak Luminance"             0.85   0.0     1.0    0.01
@@ -35,6 +36,7 @@
 uniform float mask_pattern         = 1.0;
 uniform float mask_strength        = 0.4;
 uniform float mask_brightboost     = 0.5;
+uniform float mask_scale           = 1.0;
 uniform float crt_gamma            = 2.2;
 uniform float display_gamma        = 2.2;
 uniform float crt_luminance        = 0.85;
@@ -106,7 +108,7 @@ out_vertex main_vertex
 }
 
 // NTSC -> sRGB colour-space conversion.
-vec3 NTSCtoSRGB(vec3 c)
+vec3 ntsc_to_srgb(vec3 c)
 {
   const float3x3 NTSCtoXYZ = float3x3(
     0.6068909, 0.1735011, 0.2003480,
@@ -121,71 +123,71 @@ vec3 NTSCtoSRGB(vec3 c)
   const vec3 GAMMA_DECODE = vec3(2.2, 2.2, 2.2);
   const vec3 GAMMA_ENCODE = vec3(1.0/2.2, 1.0/2.2, 1.0/2.2);
 
-  float3 v = mul(NTSCtoXYZ, pow(c, GAMMA_DECODE));
-  v = clamp(v, ZERO3, ONE3);
-  v = mul(XYZtoSRGB, v);
-  v = clamp(v, ZERO3, ONE3);
-  return pow(v, GAMMA_ENCODE);
+  float3 xyz_rgb = mul(NTSCtoXYZ, pow(c, GAMMA_DECODE));
+  xyz_rgb = clamp(xyz_rgb, ZERO3, ONE3);
+  xyz_rgb = mul(XYZtoSRGB, xyz_rgb);
+  xyz_rgb = clamp(xyz_rgb, ZERO3, ONE3);
+  return pow(xyz_rgb, GAMMA_ENCODE);
 }
 
 // Colour temperature (K) -> white point RGB; 6500 K = neutral.
-vec3 colourTempToRGB(float temperature)
+vec3 kelvin_to_rgb(float temperature)
 {
-  float3x3 m;
+  float3x3 kelvin_m;
   if (temperature > 6500.0)
   {
-    m = float3x3(
+    kelvin_m = float3x3(
       1745.0425298314172, 1216.6168361476490, -8257.7997278925690,
       -2666.3474220535695, -2173.1012343082230, 2575.2827530017594,
       0.55995389139931482, 0.70381203140554553, 1.8993753891711275);
   }
   else
   {
-    m = float3x3(
+    kelvin_m = float3x3(
       0.0, -2902.1955373783176, -8257.7997278925690,
       0.0, 1669.5803561666639, 2575.2827530017594,
       1.0, 1.3302673723350029, 1.8993753891711275);
   }
 
-  vec3 tt  = vec3(temperature, temperature, temperature);
-  vec3 col = clamp(m[0] / (tt + m[1]) + m[2], vec3(0.0, 0.0, 0.0), vec3(1.0, 1.0, 1.0));
-  return lerp(col, vec3(1.0, 1.0, 1.0), smoothstep(1000.0, 0.0, temperature));
+  vec3 temp_vec  = vec3(temperature, temperature, temperature);
+  vec3 wp_unclamped = clamp(kelvin_m[0] / (temp_vec + kelvin_m[1]) + kelvin_m[2], vec3(0.0, 0.0, 0.0), vec3(1.0, 1.0, 1.0));
+  return lerp(wp_unclamped, vec3(1.0, 1.0, 1.0), smoothstep(1000.0, 0.0, temperature));
 }
 
 // Subpixel mask patterns (from subpixel_masks.h, public domain); alpha = lit fraction.
 vec3 mask_weights_alpha(vec2 coord, float mask_intensity, int phosphor_layout, out float alpha){
-  vec3 weights = vec3(1.,1.,1.);
-  float on = 1.;
-  float off = 1.-mask_intensity;
-  vec3 red     = vec3(on,  off, off);
-  vec3 green   = vec3(off, on,  off);
-  vec3 blue    = vec3(off, off, on );
-  vec3 magenta = vec3(on,  off, on );
-  vec3 yellow  = vec3(on,  on,  off);
-  vec3 cyan    = vec3(off, on,  on );
-  vec3 black   = vec3(off, off, off);
-  vec3 white   = vec3(on,  on,  on );
-  int w = 0, z = 0;
+  vec3 triad_weights = vec3(1.,1.,1.);
+  float triad_on = 1.;
+  float triad_off = 1.-mask_intensity;
+  vec3 red     = vec3(triad_on,  triad_off, triad_off);
+  vec3 green   = vec3(triad_off, triad_on,  triad_off);
+  vec3 blue    = vec3(triad_off, triad_off, triad_on );
+  vec3 magenta = vec3(triad_on,  triad_off, triad_on );
+  vec3 yellow  = vec3(triad_on,  triad_on,  triad_off);
+  vec3 cyan    = vec3(triad_off, triad_on,  triad_on );
+  vec3 black   = vec3(triad_off, triad_off, triad_off);
+  vec3 white   = vec3(triad_on,  triad_on,  triad_on );
+  int tile_y = 0, tile_x = 0;
   alpha = 1.;
 
   // shared aperture pattern
   vec3 aperture_weights = mix(magenta, green, floor(mod(coord.x, 2.0)));
 
-  if(phosphor_layout == 0) return weights;
+  if(phosphor_layout == 0) return triad_weights;
 
   else if(phosphor_layout == 1){
     // classic aperture for RGB panels
-    weights  = aperture_weights;
+    triad_weights  = aperture_weights;
     alpha = 3./6.;
-    return weights;
+    return triad_weights;
   }
 
   else if(phosphor_layout == 2){
     // 2x2 shadow mask for RGB panels
     vec3 inverse_aperture = mix(green, magenta, floor(mod(coord.x, 2.0)));
-    weights               = mix(aperture_weights, inverse_aperture, floor(mod(coord.y, 2.0)));
+    triad_weights               = mix(aperture_weights, inverse_aperture, floor(mod(coord.y, 2.0)));
     alpha = 6./12.;
-    return weights;
+    return triad_weights;
   }
 
   else if(phosphor_layout == 3){
@@ -196,82 +198,82 @@ vec3 mask_weights_alpha(vec2 coord, float mask_intensity, int phosphor_layout, o
       {black,   black, magenta, green}
     };
 
-    w = int(floor(mod(coord.y, 3.0)));
-    z = int(floor(mod(coord.x, 4.0)));
+    tile_y = int(floor(mod(coord.y, 3.0)));
+    tile_x = int(floor(mod(coord.x, 4.0)));
 
-    weights = slotmask[w][z];
+    triad_weights = slotmask[tile_y][tile_x];
     alpha = 12./36.;
-    return weights;
+    return triad_weights;
   }
 
   else if(phosphor_layout == 4){
     // classic aperture for RBG panels
-    weights  = mix(yellow, blue, floor(mod(coord.x, 2.0)));
+    triad_weights  = mix(yellow, blue, floor(mod(coord.x, 2.0)));
     alpha = 3./6.;
-    return weights;
+    return triad_weights;
   }
 
   else if(phosphor_layout == 5){
     // 2x2 shadow mask for RBG panels
     vec3 inverse_aperture = mix(blue, yellow, floor(mod(coord.x, 2.0)));
-    weights               = mix(mix(yellow, blue, floor(mod(coord.x, 2.0))), inverse_aperture, floor(mod(coord.y, 2.0)));
+    triad_weights               = mix(mix(yellow, blue, floor(mod(coord.x, 2.0))), inverse_aperture, floor(mod(coord.y, 2.0)));
     alpha = 6./12.;
-    return weights;
+    return triad_weights;
   }
 
   else if(phosphor_layout == 6){
     // aperture_1_4_rgb
     vec3 ap4[4] = vec3[](red, green, blue, black);
 
-    z = int(floor(mod(coord.x, 4.0)));
+    tile_x = int(floor(mod(coord.x, 4.0)));
 
-    weights = ap4[z];
+    triad_weights = ap4[tile_x];
     alpha = 3./12.;
-    return weights;
+    return triad_weights;
   }
 
   else if(phosphor_layout == 7){
     // aperture_2_5_bgr
     vec3 ap3[5] = vec3[](red, magenta, blue, green, green);
 
-    z = int(floor(mod(coord.x, 5.0)));
+    tile_x = int(floor(mod(coord.x, 5.0)));
 
-    weights = ap3[z];
+    triad_weights = ap3[tile_x];
     alpha = 6./15.;
-    return weights;
+    return triad_weights;
   }
 
   else if(phosphor_layout == 8){
     // aperture_3_6_rgb
     vec3 big_ap[7] = vec3[](red, red, yellow, green, cyan, blue, blue);
 
-    w = int(floor(mod(coord.x, 7.)));
+    tile_y = int(floor(mod(coord.x, 7.)));
 
-    weights = big_ap[w];
+    triad_weights = big_ap[tile_y];
     alpha = 8./18.;
-    return weights;
+    return triad_weights;
   }
 
   else if(phosphor_layout == 9){
     // aperture_2_4_rgb
     vec3 big_ap_rgb[4] = vec3[](red, yellow, cyan, blue);
 
-    w = int(floor(mod(coord.x, 4.)));
+    tile_y = int(floor(mod(coord.x, 4.)));
 
-    weights = big_ap_rgb[w];
+    triad_weights = big_ap_rgb[tile_y];
     alpha = 6./12.;
-    return weights;
+    return triad_weights;
   }
 
   else if(phosphor_layout == 10){
     // aperture_3_6_rgb, reduced TVL
     vec3 big_ap_rbg[4] = vec3[](red, magenta, cyan, green);
 
-    w = int(floor(mod(coord.x, 4.)));
+    tile_y = int(floor(mod(coord.x, 4.)));
 
-    weights = big_ap_rbg[w];
+    triad_weights = big_ap_rbg[tile_y];
     alpha = 6./12.;
-    return weights;
+    return triad_weights;
   }
 
   else if(phosphor_layout == 11){
@@ -281,12 +283,12 @@ vec3 mask_weights_alpha(vec2 coord, float mask_intensity, int phosphor_layout, o
       {blue, black, red,  green}
     };
 
-    w = int(floor(mod(coord.y, 2.0)));
-    z = int(floor(mod(coord.x, 4.0)));
+    tile_y = int(floor(mod(coord.y, 2.0)));
+    tile_x = int(floor(mod(coord.x, 4.0)));
 
-    weights = delta1[w][z];
+    triad_weights = delta1[tile_y][tile_x];
     alpha = 6./24.;
-    return weights;
+    return triad_weights;
   }
 
   else if(phosphor_layout == 12){
@@ -296,12 +298,12 @@ vec3 mask_weights_alpha(vec2 coord, float mask_intensity, int phosphor_layout, o
       {cyan, blue, red, yellow}
     };
 
-    w = int(floor(mod(coord.y, 2.0)));
-    z = int(floor(mod(coord.x, 4.0)));
+    tile_y = int(floor(mod(coord.y, 2.0)));
+    tile_x = int(floor(mod(coord.x, 4.0)));
 
-    weights = delta[w][z];
+    triad_weights = delta[tile_y][tile_x];
     alpha = 12./24.;
-    return weights;
+    return triad_weights;
   }
 
   else if(phosphor_layout == 13){
@@ -313,12 +315,12 @@ vec3 mask_weights_alpha(vec2 coord, float mask_intensity, int phosphor_layout, o
       {cyan, blue,   red,  yellow}
     };
 
-    w = int(floor(mod(coord.y, 4.0)));
-    z = int(floor(mod(coord.x, 4.0)));
+    tile_y = int(floor(mod(coord.y, 4.0)));
+    tile_x = int(floor(mod(coord.x, 4.0)));
 
-    weights = delta[w][z];
+    triad_weights = delta[tile_y][tile_x];
     alpha = 24./48.;
-    return weights;
+    return triad_weights;
   }
 
   else if(phosphor_layout == 14){
@@ -329,12 +331,12 @@ vec3 mask_weights_alpha(vec2 coord, float mask_intensity, int phosphor_layout, o
       {black,   black, black, magenta, green, black}
     };
 
-    w = int(floor(mod(coord.y, 3.0)));
-    z = int(floor(mod(coord.x, 6.0)));
+    tile_y = int(floor(mod(coord.y, 3.0)));
+    tile_x = int(floor(mod(coord.x, 6.0)));
 
-    weights = slotmask[w][z];
+    triad_weights = slotmask[tile_y][tile_x];
     alpha = 12./54.;
-    return weights;
+    return triad_weights;
   }
 
   else if(phosphor_layout == 15){
@@ -346,12 +348,12 @@ vec3 mask_weights_alpha(vec2 coord, float mask_intensity, int phosphor_layout, o
       {black, black,  black, black, red,   yellow, cyan,  blue }
     };
 
-    w = int(floor(mod(coord.y, 4.0)));
-    z = int(floor(mod(coord.x, 8.0)));
+    tile_y = int(floor(mod(coord.y, 4.0)));
+    tile_x = int(floor(mod(coord.x, 8.0)));
 
-    weights = slot2[w][z];
+    triad_weights = slot2[tile_y][tile_x];
     alpha = 36./96.;
-    return weights;
+    return triad_weights;
   }
 
   else if(phosphor_layout == 16){
@@ -362,12 +364,12 @@ vec3 mask_weights_alpha(vec2 coord, float mask_intensity, int phosphor_layout, o
       {black,  black, yellow, blue}
     };
 
-    w = int(floor(mod(coord.y, 3.0)));
-    z = int(floor(mod(coord.x, 4.0)));
+    tile_y = int(floor(mod(coord.y, 3.0)));
+    tile_x = int(floor(mod(coord.x, 4.0)));
 
-    weights = slotmask[w][z];
+    triad_weights = slotmask[tile_y][tile_x];
     alpha = 14./36.;
-    return weights;
+    return triad_weights;
   }
 
   else if(phosphor_layout == 17){
@@ -379,12 +381,12 @@ vec3 mask_weights_alpha(vec2 coord, float mask_intensity, int phosphor_layout, o
       {red,   red,     black, black, black, black, blue,    blue,  green, green}
     };
 
-    w = int(floor(mod(coord.y, 4.0)));
-    z = int(floor(mod(coord.x, 10.0)));
+    tile_y = int(floor(mod(coord.y, 4.0)));
+    tile_x = int(floor(mod(coord.x, 10.0)));
 
-    weights = slot2[w][z];
+    triad_weights = slot2[tile_y][tile_x];
     alpha = 42./120.;
-    return weights;
+    return triad_weights;
   }
 
   else if(phosphor_layout == 18){
@@ -396,12 +398,12 @@ vec3 mask_weights_alpha(vec2 coord, float mask_intensity, int phosphor_layout, o
       {red,   red,    green, green, blue,  black,   black,   black, black, black}
     };
 
-    w = int(floor(mod(coord.y, 4.0)));
-    z = int(floor(mod(coord.x, 10.0)));
+    tile_y = int(floor(mod(coord.y, 4.0)));
+    tile_x = int(floor(mod(coord.x, 10.0)));
 
-    weights = slot2[w][z];
+    triad_weights = slot2[tile_y][tile_x];
     alpha = 54./120.;
-    return weights;
+    return triad_weights;
   }
 
   else if(phosphor_layout == 19){
@@ -415,12 +417,12 @@ vec3 mask_weights_alpha(vec2 coord, float mask_intensity, int phosphor_layout, o
       {black, black,   black, black, blue,  blue,  blue,  blue,  blue,  blue,  blue,  black, black,   black}
     };
 
-    w = int(floor(mod(coord.y, 6.0)));
-    z = int(floor(mod(coord.x, 14.0)));
+    tile_y = int(floor(mod(coord.y, 6.0)));
+    tile_x = int(floor(mod(coord.x, 14.0)));
 
-    weights = slot2[w][z];
+    triad_weights = slot2[tile_y][tile_x];
     alpha = 50./252.;
-    return weights;
+    return triad_weights;
   }
 
   else if(phosphor_layout == 20){
@@ -432,12 +434,12 @@ vec3 mask_weights_alpha(vec2 coord, float mask_intensity, int phosphor_layout, o
       {green, red,     black, blue}
     };
 
-    w = int(floor(mod(coord.y, 4.0)));
-    z = int(floor(mod(coord.x, 4.0)));
+    tile_y = int(floor(mod(coord.y, 4.0)));
+    tile_x = int(floor(mod(coord.x, 4.0)));
 
-    weights = tatemask[w][z];
+    triad_weights = tatemask[tile_y][tile_x];
     alpha = 18./48.;
-    return weights;
+    return triad_weights;
   }
 
   else if(phosphor_layout == 21){
@@ -449,34 +451,34 @@ vec3 mask_weights_alpha(vec2 coord, float mask_intensity, int phosphor_layout, o
       {black, black, black, black, red,   green, blue,  black}
     };
 
-    w = int(floor(mod(coord.y, 4.0)));
-    z = int(floor(mod(coord.x, 8.0)));
+    tile_y = int(floor(mod(coord.y, 4.0)));
+    tile_x = int(floor(mod(coord.x, 8.0)));
 
-    weights = slot[w][z];
+    triad_weights = slot[tile_y][tile_x];
     alpha = 21./96.;
-    return weights;
+    return triad_weights;
   }
 
   else if(phosphor_layout == 22){
     // black and white aperture
     vec3 bw3[3] = vec3[](black, white, white);
 
-    z = int(floor(mod(coord.x, 3.0)));
+    tile_x = int(floor(mod(coord.x, 3.0)));
 
-    weights = bw3[z];
+    triad_weights = bw3[tile_x];
     alpha = 2./3.;
-    return weights;
+    return triad_weights;
   }
 
   else if(phosphor_layout == 23){
     // black and white aperture (4k)
     vec3 bw4[4] = vec3[](black, black, white, white);
 
-    z = int(floor(mod(coord.x, 4.0)));
+    tile_x = int(floor(mod(coord.x, 4.0)));
 
-    weights = bw4[z];
+    triad_weights = bw4[tile_x];
     alpha = 0.5;
-    return weights;
+    return triad_weights;
   }
 
   else if(phosphor_layout == 24){
@@ -490,15 +492,15 @@ vec3 mask_weights_alpha(vec2 coord, float mask_intensity, int phosphor_layout, o
       {red, red, red, yellow, green, green, cyan, blue, blue, blue},
     };
 
-    w = int(floor(mod(coord.y, 6.0)));
-    z = int(floor(mod(coord.x, 10.0)));
+    tile_y = int(floor(mod(coord.y, 6.0)));
+    tile_x = int(floor(mod(coord.x, 10.0)));
 
-    weights = shadow[w][z];
+    triad_weights = shadow[tile_y][tile_x];
     alpha = 72./180.;
-    return weights;
+    return triad_weights;
   }
 
-  else return weights;
+  else return triad_weights;
 }
 
 // screen curvature geometry (non-linear ray-sphere intersection)
@@ -547,66 +549,66 @@ vec3 maxscale(vec2 sinangle, vec2 cosangle)
   return vec3((hi+lo)*vec2(aspect_x, aspect_y)*0.5, max(hi.x-lo.x,hi.y-lo.y));
 }
 
-vec2 transform(vec2 coord, vec3 stretch, vec2 sinangle, vec2 cosangle)
+vec2 apply_curvature(vec2 uv, vec3 stretch, vec2 sinangle, vec2 cosangle)
 {
-  vec2 aspxy = vec2(aspect_x, aspect_y);
-  coord = (coord-vec2(0.5))*aspxy*stretch.z+stretch.xy;
-  vec2 r = bkwtrans(coord, sinangle, cosangle)/vec2(overscan_x, overscan_y)/aspxy+vec2(0.5);
-  return r;
+  vec2 aspect_vec = vec2(aspect_x, aspect_y);
+  uv = (uv-vec2(0.5))*aspect_vec*stretch.z+stretch.xy;
+  vec2 curv_r = bkwtrans(uv, sinangle, cosangle)/vec2(overscan_x, overscan_y)/aspect_vec+vec2(0.5);
+  return curv_r;
 }
 
-float corner(vec2 coord)
+float rounded_corner_mask(vec2 uv)
 {
-  vec2 ovs = vec2(overscan_x, overscan_y);
-  coord = (coord - vec2(0.5)) * ovs + vec2(0.5);
-  coord = min(coord, vec2(1.0)-coord) * vec2(aspect_x, aspect_y);
-  vec2 cdist = vec2(corner_radius);
-  coord = (cdist - min(coord,cdist));
-  float dist = sqrt(dot(coord,coord));
-  return clamp((max(cdist.x,1e-3)-dist)*corner_smooth,0.0, 1.0);
+  vec2 overscale = vec2(overscan_x, overscan_y);
+  uv = (uv - vec2(0.5)) * overscale + vec2(0.5);
+  uv = min(uv, vec2(1.0)-uv) * vec2(aspect_x, aspect_y);
+  vec2 corner_dist_min = vec2(corner_radius);
+  uv = (corner_dist_min - min(uv,corner_dist_min));
+  float corner_dist = sqrt(dot(uv,uv));
+  return clamp((max(corner_dist_min.x,1e-3)-corner_dist)*corner_smooth,0.0, 1.0);
 }
 
 // scanline beam profile
-vec4 scanlineWeights(float distance, vec4 color)
+vec4 scanline_weights(float distance, vec4 color)
 {
   const vec4 TWO   = vec4(2.0, 2.0, 2.0, 2.0);
   const vec4 HALF  = vec4(0.5, 0.5, 0.5, 0.5);
   const vec4 PT6   = vec4(0.6, 0.6, 0.6, 0.6);
   const vec4 PT2   = vec4(0.2, 0.2, 0.2, 0.2);
-  vec4 c2  = color * color;
-  vec4 wid = TWO + TWO * (c2 * c2);
-  vec4 weights = vec4(distance/scanline_weight);
-  vec4 t = weights * inversesqrt(HALF*wid);
-  vec4 e = exp(-pow(t, wid));
-  vec4 den = PT6 + PT2*wid;
-  return (crt_luminance + 1.4) * e / den;
+  vec4 color_sq  = color * color;
+  vec4 beam_width = TWO + TWO * (color_sq * color_sq);
+  vec4 beam_dist = vec4(distance/scanline_weight);
+  vec4 beam_t = beam_dist * inversesqrt(HALF*beam_width);
+  vec4 beam_e = exp(-pow(beam_t, beam_width));
+  vec4 beam_den = PT6 + PT2*beam_width;
+  return (crt_luminance + 1.4) * beam_e / beam_den;
 }
 
 // sample + gamma-decode a pass texture.
-// underscan is a 0/1 gate, so applying it after the decode equals applying it
-// before; decoding only RGB skips a dead pow lane (alpha is never consumed).
-vec4 TEX2D_sampler(vec2 c, vec2 tex_ratio, sampler2D samp)
+// underscan: 0/1 gate; decode RGB only.
+vec4 sample_linear_sampler(vec2 uv, vec2 tex_ratio, sampler2D samp)
 {
-  vec2 underscan = step(vec2(0.0,0.0),c) * step(vec2(0.0,0.0),vec2(1.0,1.0)-c);
-  vec4 col = tex2D(samp, vec2(c.x*tex_ratio.x, c.y*tex_ratio.y));
-  return vec4(pow(col.rgb, vec3(crt_gamma)) * (underscan.x*underscan.y), col.a);
+  vec2 underscan = step(vec2(0.0,0.0),uv) * step(vec2(0.0,0.0),vec2(1.0,1.0)-uv);
+  vec4 texel_raw = tex2D(samp, vec2(uv.x*tex_ratio.x, uv.y*tex_ratio.y));
+  return vec4(pow(texel_raw.rgb, vec3(crt_gamma)) * (underscan.x*underscan.y), texel_raw.a);
 }
 
-vec4 TEX2D(vec2 c, vec2 tex_ratio)
+vec4 sample_linear(vec2 uv, vec2 tex_ratio)
 {
-  return TEX2D_sampler(c, tex_ratio, ORIG);
+  return sample_linear_sampler(uv, tex_ratio, ORIG);
 }
 
-vec3 texblur(vec2 c, vec2 tex_ratio)
+vec3 sample_halation_blur(vec2 uv, vec2 tex_ratio)
 {
-  vec3 col = pow(tex2D(decal, vec2(c.x*tex_ratio.x, c.y*tex_ratio.y)).rgb, vec3(crt_gamma));
+  vec2 u = step(vec2(0.0,0.0),uv) * step(vec2(0.0,0.0),vec2(1.0,1.0)-uv);
+  vec3 halation_base = pow(tex2D(decal, vec2(uv.x*tex_ratio.x, uv.y*tex_ratio.y)).rgb, vec3(crt_gamma));
   // blur radius in source-pixel units, halation_width normalised to 320px source width
-  float w = halation_width / 320.0;
-  c = min(c, vec2(1.0,1.0)-c) * vec2(aspect_x, aspect_y) * vec2(1.0/w, 1.0/w);
-  vec2 e2c = exp(-c*c);
+  float halation_sigma = halation_width / 320.0;
+  uv = min(uv, vec2(1.0,1.0)-uv) * vec2(aspect_x, aspect_y) * vec2(1.0/halation_sigma, 1.0/halation_sigma);
+  vec2 edge_atten = exp(-uv*uv);
   // erf approximation: smooth falloff to zero at screen edges
-  c = (step(vec2(0.0,0.0),c)-vec2(0.5,0.5)) * sqrt(vec2(1.0,1.0)-e2c) * (vec2(1.0,1.0) + vec2(0.1749,0.1749)*e2c) + vec2(0.5,0.5);
-  return col * vec3( c.x * c.y );
+  uv = (step(vec2(0.0,0.0),uv)-vec2(0.5,0.5)) * sqrt(vec2(1.0,1.0)-edge_atten) * (vec2(1.0,1.0) + vec2(0.1749,0.1749)*edge_atten) + vec2(0.5,0.5);
+  return halation_base * vec3(uv.x * uv.y * (u.x*u.y));
 }
 
 float4 main_fragment
@@ -619,246 +621,221 @@ float4 main_fragment
   // 0..1 normalized image coordinates (strip FBNeo TEXCOORD0 padding)
   vec2 v_texCoord = vec2(VAR.texCoord.x/tex_ratio.x, VAR.texCoord.y/tex_ratio.y);
 
-  vec2 TextureSize = vec2(IN.video_size.x, IN.video_size.y);
+  vec2 src_size = vec2(IN.video_size.x, IN.video_size.y);
 
-  // curvature precomputed values derived from tilt angles (uniform-dependent, HLSL will hoist)
-  vec2 v_ang      = vec2(tilt_x, tilt_y);
-  vec2 v_sinangle = vec2(sin(v_ang.x), sin(v_ang.y));
-  vec2 v_cosangle = vec2(cos(v_ang.x), cos(v_ang.y));
-  vec3 v_stretch  = maxscale(v_sinangle, v_cosangle);
-  // interlace detect: only for true interlaced sources (>=400 lines)
-  vec2 ilfac = vec2(1.0, clamp(floor(IN.video_size.y/(floor(interlace_sim + 0.5) == 1 ? 400.0 : 1000.0)), 1.0, 2.0));
-  vec2 v_one = vec2(ilfac.x/TextureSize.x, ilfac.y/TextureSize.y);
+  // curvature precomputed values derived from tilt angles
+  vec2 tilt_rad      = vec2(tilt_x, tilt_y);
+  vec2 tilt_sin = vec2(sin(tilt_rad.x), sin(tilt_rad.y));
+  vec2 tilt_cos = vec2(cos(tilt_rad.x), cos(tilt_rad.y));
+  vec3 curv_stretch  = maxscale(tilt_sin, tilt_cos);
+  // interlace detect: enable 2x vertical offset when output height >= 400 (upstream default)
+  vec2 il_factor = vec2(1.0, clamp(floor(IN.video_size.y/(floor(interlace_sim + 0.5) == 1 ? 400.0 : 1000.0)), 1.0, 2.0));
+  vec2 src_step = vec2(il_factor.x/src_size.x, il_factor.y/src_size.y);
 
   // texel coordinates of the active pixel
   vec2 xy;
   if (floor(curvature_enable + 0.5) == 1)
-    xy = transform(v_texCoord, v_stretch, v_sinangle, v_cosangle);
+    xy = apply_curvature(v_texCoord, curv_stretch, tilt_sin, tilt_cos);
   else
     xy = vec2((v_texCoord.x-0.5)/overscan_x+0.5, (v_texCoord.y-0.5)/overscan_y+0.5);
-  float cval = corner(xy);
+  float corner_mask = rounded_corner_mask(xy);
 
-  vec2 xy0 = xy;
+  vec2 xy_before_mask = xy;
 
-  // odd/even field offset for interlaced sources only (epsilon guards mod() precision)
-  vec2 ilvec = vec2(0.0, ilfac.y > 1.5 ? mod(IN.frame_count + 0.0001, 2.0) : 0.0);
+  // odd/even field offset for interlaced sources only
+  vec2 il_field_offset = vec2(0.0, il_factor.y > 1.5 ? mod(IN.frame_count + 0.0001, 2.0) : 0.0);
 
   // fractional pixel phase in native source-pixel units
-  vec2 ratio_scale = vec2((xy.x * TextureSize.x - 0.5 + ilvec.x) / ilfac.x,
-                          (xy.y * TextureSize.y - 0.5 + ilvec.y) / ilfac.y);
+  vec2 px_float_pos = vec2((xy.x * src_size.x - 0.5 + il_field_offset.x) / il_factor.x,
+                          (xy.y * src_size.y - 0.5 + il_field_offset.y) / il_factor.y);
 
-  float oversample_filter = fwidth(ratio_scale.y);
-  // clamp phase away from 0/1 to avoid fract() flicker at high output resolutions
-  vec2 uv_ratio = clamp(fract(ratio_scale), 1e-4, 1.0 - 1e-4);
+  float oversample_y = fwidth(px_float_pos.y);
+  // clamp phase away from 0/1
+  vec2 px_fract = clamp(fract(px_float_pos), 1e-4, 1.0 - 1e-4);
 
   // snap to the centre of the underlying texel
-  xy = vec2((floor(ratio_scale.x)*ilfac.x + 0.5 - ilvec.x) / TextureSize.x,
-            (floor(ratio_scale.y)*ilfac.y + 0.5 - ilvec.y) / TextureSize.y);
+  xy = vec2((floor(px_float_pos.x)*il_factor.x + 0.5 - il_field_offset.x) / src_size.x,
+            (floor(px_float_pos.y)*il_factor.y + 0.5 - il_field_offset.y) / src_size.y);
 
   // Lanczos2 horizontal 4-tap coefficients
   const float PI = 3.141592653589;
   const vec4 EPS4 = vec4(1e-5);
   const vec4 ONE4 = vec4(1.0);
-  vec4 t = vec4(1.0 + uv_ratio.x, uv_ratio.x, 1.0 - uv_ratio.x, 2.0 - uv_ratio.x);
-  vec4 coeffs = PI * t;
+  vec4 lanczos_t = vec4(1.0 + px_fract.x, px_fract.x, 1.0 - px_fract.x, 2.0 - px_fract.x);
+  vec4 coeffs = PI * lanczos_t;
   coeffs = max(abs(coeffs), EPS4);
-  vec4 s_coeffs = sin(coeffs);
-  coeffs = 2.0 * s_coeffs * sin(coeffs * 0.5) / (coeffs * coeffs);
+  vec4 lanczos_sin = sin(coeffs);
+  coeffs = 2.0 * lanczos_sin * sin(coeffs * 0.5) / (coeffs * coeffs);
   coeffs /= dot(coeffs, ONE4);
 
-  // Pixel-center glow (reuses existing 4 taps, zero extra samples, numerically stable):
-  //   pixel_glow=0 -> pure Lanczos2 (sharp, exactly baseline4 behaviour, zero changes)
-  //   pixel_glow>0 -> proportionally suppresses pixel_glow of the Lanczos negative lobes
-  //                  (the remaining (1 - pixel_glow) is kept), and redistributes the
-  //                  suppressed energy as 60% center + 20% left + 20% right.
-  //                  Continuous from 0 to 1; total energy preserved.
+  // Pixel-center glow, reusing the 4 Lanczos taps:
+  //   pixel_glow=0 -> pure Lanczos2
+  //   pixel_glow>0 -> suppresses that fraction of the Lanczos negative lobes and
+  //                  redistributes the suppressed energy as 60% center + 20% left + 20% right.
   if (pixel_glow > 0.001) {
     // Separate positive and negative components of the Lanczos kernel
     vec4 coeffs_pos = max(coeffs, vec4(0.0));
     vec4 coeffs_neg = coeffs_pos - coeffs;   // >= 0 : magnitude of the negative lobes
     float neg_energy = dot(coeffs_neg, ONE4);
 
-    // Keep (1 - pixel_glow) of the negative lobes, redistribute the suppressed part:
-    // 60% to central tap, 20% each to left/right immediate neighbours (rewrite 0.6 as 3*0.2)
+    // Keep (1 - pixel_glow) of the negative lobes; redistribute the suppressed part
+    // as 60% center + 20% left + 20% right.
     float neg_side = 0.2 * pixel_glow * neg_energy;
     vec4 spill = vec4(neg_side, 3.0 * neg_side, neg_side, 0.0);
     coeffs = coeffs_pos - (1.0 - pixel_glow) * coeffs_neg + spill;
 
-    // Renormalise to preserve total energy (sum = 1, no brightness change)
+    // Renormalise (sum = 1)
     coeffs /= dot(coeffs, ONE4);
   }
 
   // vertical sampling: two rows (current + next) in native source-pixel distance
-  float y_0  = xy.y;                    // current source row
-  float y_p1 = xy.y + v_one.y;          // next source row
+  float row0_y  = xy.y;                    // current source row
+  float row1_y = xy.y + src_step.y;          // next source row
 
-  // S-Video horizontal softening: an exact 3-tap (0.25 / 0.50 / 0.25) low-pass on
-  // the source signal, applied before the Lanczos reconstruction (unit sum: the
-  // brightness is identical). s_video_blur = 0 keeps the untouched 4-tap path.
-  vec4 col  = vec4(0.0, 0.0, 0.0, 0.0);
-  vec4 col2 = vec4(0.0, 0.0, 0.0, 0.0);
+  // S-Video blur: shared 4 Lanczos taps; blur path adds 2 outer taps and 6-tap w_row0.
+  float wm1 = coeffs.x, w0 = coeffs.y, wp1 = coeffs.z, wp2 = coeffs.w;
+  vec4 t_m1 = sample_linear(vec2(xy.x - src_step.x,     row0_y),  tex_ratio);
+  vec4 t_0  = sample_linear(vec2(xy.x,               row0_y),  tex_ratio);
+  vec4 t_p1 = sample_linear(vec2(xy.x + src_step.x,     row0_y),  tex_ratio);
+  vec4 t_p2 = sample_linear(vec2(xy.x + 2.0*src_step.x, row0_y),  tex_ratio);
+  vec4 u_m1 = sample_linear(vec2(xy.x - src_step.x,     row1_y), tex_ratio);
+  vec4 u_0  = sample_linear(vec2(xy.x,               row1_y), tex_ratio);
+  vec4 u_p1 = sample_linear(vec2(xy.x + src_step.x,     row1_y), tex_ratio);
+  vec4 u_p2 = sample_linear(vec2(xy.x + 2.0*src_step.x, row1_y), tex_ratio);
+  vec4 row0_color, row1_color;
   if (s_video_blur > 0.001) {
-    // Fold the 3-tap S-Video kernel (0.25 / 0.50 / 0.25) into the 4-tap
-    // Lanczos kernel -> exact 6-tap kernel on x-2 .. x+3, weights sum to 1.
-    // Algebraically simplified from the original expansion; exactly equivalent.
-    float q = 0.25 * s_video_blur;
-    float cx = coeffs.x, cy = coeffs.y, cz = coeffs.z, cw = coeffs.w;
-    float k_m2 = q * cx;
-    float k_m1 = cx + q * (cy - cx);
-    float k_0  = cy + q * (cx + cz - 2.0*cy);
-    float k_p1 = cz + q * (cy + cw - 2.0*cz);
-    float k_p2 = cw + q * (cz - cw);
-    float k_p3 = q * cw;
-
-    // Accumulate first, then clamp once at the end — avoids mid-sum truncation
-    // of small negative overshoot from bilinear filtering that would otherwise
-    // cause a tiny brightness loss.
-    col  = TEX2D(vec2(xy.x - 2.0*v_one.x, y_0), tex_ratio)*k_m2 +
-           TEX2D(vec2(xy.x -     v_one.x, y_0), tex_ratio)*k_m1 +
-           TEX2D(vec2(xy.x,               y_0), tex_ratio)*k_0  +
-           TEX2D(vec2(xy.x +     v_one.x, y_0), tex_ratio)*k_p1 +
-           TEX2D(vec2(xy.x + 2.0*v_one.x, y_0), tex_ratio)*k_p2 +
-           TEX2D(vec2(xy.x + 3.0*v_one.x, y_0), tex_ratio)*k_p3;
-    col2 = TEX2D(vec2(xy.x - 2.0*v_one.x, y_p1), tex_ratio)*k_m2 +
-           TEX2D(vec2(xy.x -     v_one.x, y_p1), tex_ratio)*k_m1 +
-           TEX2D(vec2(xy.x,               y_p1), tex_ratio)*k_0  +
-           TEX2D(vec2(xy.x +     v_one.x, y_p1), tex_ratio)*k_p1 +
-           TEX2D(vec2(xy.x + 2.0*v_one.x, y_p1), tex_ratio)*k_p2 +
-           TEX2D(vec2(xy.x + 3.0*v_one.x, y_p1), tex_ratio)*k_p3;
-    col  = clamp(col,  0.0, 1.0);
-    col2 = clamp(col2, 0.0, 1.0);
+    float sv_q  = 0.25 * s_video_blur;
+    float sv_cx = wm1, sv_cy = w0, sv_cz = wp1, sv_cw = wp2;
+    float k_neg2 = sv_q * sv_cx;
+    float k_neg1 = sv_cx + sv_q * (sv_cy - 2.0*sv_cx);
+    float k_ctr  = sv_cy + sv_q * (sv_cx + sv_cz - 2.0*sv_cy);
+    float k_pos1 = sv_cz + sv_q * (sv_cy + sv_cw - 2.0*sv_cz);
+    float k_pos2 = sv_cw + sv_q * (sv_cz - 2.0*sv_cw);
+    float k_pos3 = sv_q * sv_cw;
+    vec4 t_m2 = sample_linear(vec2(xy.x - 2.0*src_step.x, row0_y),  tex_ratio);
+    vec4 t_p3 = sample_linear(vec2(xy.x + 3.0*src_step.x, row0_y),  tex_ratio);
+    vec4 u_m2 = sample_linear(vec2(xy.x - 2.0*src_step.x, row1_y), tex_ratio);
+    vec4 u_p3 = sample_linear(vec2(xy.x + 3.0*src_step.x, row1_y), tex_ratio);
+    row0_color  = t_m2*k_neg2 + t_m1*k_neg1 + t_0*k_ctr + t_p1*k_pos1 + t_p2*k_pos2 + t_p3*k_pos3;
+    row1_color = u_m2*k_neg2 + u_m1*k_neg1 + u_0*k_ctr + u_p1*k_pos1 + u_p2*k_pos2 + u_p3*k_pos3;
+  } else {
+    row0_color  = t_m1*wm1 + t_0*w0 + t_p1*wp1 + t_p2*wp2;
+    row1_color = u_m1*wm1 + u_0*w0 + u_p1*wp1 + u_p2*wp2;
   }
-  else {
-    // horizontally Lanczos2-filter both rows (same accumulate-then-clamp pattern)
-    col  = TEX2D(vec2(xy.x - v_one.x,     y_0), tex_ratio)*coeffs.x +
-           TEX2D(vec2(xy.x,               y_0), tex_ratio)*coeffs.y +
-           TEX2D(vec2(xy.x + v_one.x,     y_0), tex_ratio)*coeffs.z +
-           TEX2D(vec2(xy.x + 2.0*v_one.x, y_0), tex_ratio)*coeffs.w;
-    col2 = TEX2D(vec2(xy.x - v_one.x,     y_p1), tex_ratio)*coeffs.x +
-           TEX2D(vec2(xy.x,               y_p1), tex_ratio)*coeffs.y +
-           TEX2D(vec2(xy.x + v_one.x,     y_p1), tex_ratio)*coeffs.z +
-           TEX2D(vec2(xy.x + 2.0*v_one.x, y_p1), tex_ratio)*coeffs.w;
-    col  = clamp(col,  0.0, 1.0);
-    col2 = clamp(col2, 0.0, 1.0);
-  }
+  row0_color  = clamp(row0_color,  0.0, 1.0);
+  row1_color = clamp(row1_color, 0.0, 1.0);
 
-  // motion blur: 50/50 blend with the previous raw frame (PREV1).
-  // Time-blend only needs single-tap per beam row; no Lanczos needed.
+  // motion blur: 50/50 blend with the previous raw frame (PREV1); one tap per beam row.
   if (floor(motion_blur + 0.5) == 1) {
-    vec3 colp  = TEX2D_sampler(xy,                       tex_ratio, PREV1).rgb;
-    vec3 colp2 = TEX2D_sampler(vec2(xy.x, y_p1),         tex_ratio, PREV1).rgb;
-    col.rgb  = (col.rgb  + colp ) * 0.5;
-    col2.rgb = (col2.rgb + colp2) * 0.5;
+    vec3 prev_row0  = sample_linear_sampler(xy,                       tex_ratio, PREV1).rgb;
+    vec3 prev_row1 = sample_linear_sampler(vec2(xy.x, row1_y),         tex_ratio, PREV1).rgb;
+    row0_color.rgb  = (row0_color.rgb  + prev_row0 ) * 0.5;
+    row1_color.rgb = (row1_color.rgb + prev_row1) * 0.5;
   }
 
-  // beam weights: 3-tap vertical oversample when downscaling, native source-pixel distance
+  // beam w_row0: 3-tap vertical oversample when downscaling, native source-pixel distance
   const float INV3 = 1.0 / 3.0;
-  float uv_y_off = INV3 * oversample_filter;
+  float beam_offset_y = INV3 * oversample_y;
 
   // 3-tap-oversampled beam weight for one row
   #define BEAM_W(DIST, ROW) ( \
-      scanlineWeights(abs((DIST)),            (ROW)) + \
-      scanlineWeights(abs((DIST) + uv_y_off), (ROW)) + \
-      scanlineWeights(abs((DIST) - uv_y_off), (ROW)) ) * INV3
+      scanline_weights(abs((DIST)),            (ROW)) + \
+      scanline_weights(abs((DIST) + beam_offset_y), (ROW)) + \
+      scanline_weights(abs((DIST) - beam_offset_y), (ROW)) ) * INV3
 
-  vec4 weights  = BEAM_W(uv_ratio.y,        col);
-  vec4 weights2 = BEAM_W(1.0 - uv_ratio.y,  col2);
+  vec4 w_row0  = BEAM_W(px_fract.y,        row0_color);
+  vec4 w_row1 = BEAM_W(1.0 - px_fract.y,  row1_color);
 
-  // Vertical glow spill: positive energy bleed between adjacent scanlines,
-  // symmetrical, unit-sum, so overall brightness stays constant.
-  // Only active when pixel_glow > 0; zero changes when glow is off.
+  // Vertical glow spill: symmetrical unit-sum energy bleed between adjacent scanlines;
+  // active when pixel_glow > 0.
   if (pixel_glow > 0.001) {
     float v_spill = 0.08 * pixel_glow;  // max 8% spill between rows at glow=1
     float v_keep = 1.0 - v_spill;
-    vec4 w_save = weights;
-    weights  = weights  * v_keep + weights2 * v_spill;
-    weights2 = weights2 * v_keep + w_save   * v_spill;
+    vec4 w_row0_save = w_row0;
+    w_row0  = w_row0  * v_keep + w_row1 * v_spill;
+    w_row1 = w_row1 * v_keep + w_row0_save   * v_spill;
   }
 
-  // two-row beam weighting (unnormalised): keeps scanlines crisp on flat colour blocks
-  vec3 mul_res = (col * weights + col2 * weights2).rgb;
+  // two-row beam weighting (unnormalised)
+  vec3 beam_result = (row0_color * w_row0 + row1_color * w_row1).rgb;
   #undef BEAM_W
 
-  // halation and screen corners (the blurred texture is not sampled when halation is off)
+  // halation and screen corners
   if (halation > 0.001)
-    mul_res = mix(mul_res, texblur(xy0, tex_ratio), halation) * cval;
+    beam_result = mix(beam_result, sample_halation_blur(xy_before_mask, tex_ratio), halation) * corner_mask;
   else
-    mul_res *= cval;
+    beam_result *= corner_mask;
 
-  // shadow mask tiled on the output pixel grid (physical screen pixels, no scaling)
+  // shadow mask tiled on the output pixel grid, scaled by mask_scale
   float alpha;
-  vec2 mask_coord = v_texCoord * IN.output_size;
+  vec2 mask_coord = v_texCoord * IN.output_size / mask_scale;
   vec4 mask = vec4(mask_weights_alpha(mask_coord, 1., floor(mask_pattern + 0.5), alpha), 1.0);
   mask.a = alpha;
 
   // mask brightening factor from the output/source pixel ratio
   vec2 tex_size1 = IN.output_size / IN.video_size;
-  float nbright = (255.0 - 255.0*mask.a);
-  // No upper clamp: fbright is proportional to output/source pixel ratio
-  // (~5-100 depending on scale) and mask brightboost depends on its magnitude.
-  // Clamping it to 1.0 collapses chi to mul_res and nullifies mask_brightboost.
-  float fbright = max(nbright / max(tex_size1.x * tex_size1.y, 1.0), 1e-4);
+  float mask_dark_level = (255.0 - 255.0*mask.a);
+  // mask_bright_scale: no upper clamp, proportional to output/source pixel ratio
+  float mask_bright_scale = max(mask_dark_level / max(tex_size1.x * tex_size1.y, 1.0), 1e-4);
   // average darkening factor of the mask
-  float ap_base = 1.0 - mask_strength * (1.0 - mask_brightboost);
-  float aperture_average = mix(ap_base, 1.0, fbright);
-  // colour of the dark/bright mask pixels (kept scalar: multiplied against vec3s)
-  float ap_dark   = 1.0 - mask_strength;
-  float ap_bright = mask_strength * mask_brightboost;
-  vec3 clow = ap_dark * mul_res + ap_bright * mul_res * mul_res;
-  float ifbright = 1.0 / fbright;
-  float ifb_sub1 = ifbright - 1.0;
-  vec3  ifb_aper = vec3(ifbright * aperture_average);
+  float mask_dark_base = 1.0 - mask_strength * (1.0 - mask_brightboost);
+  float mask_avg_factor = mix(mask_dark_base, 1.0, mask_bright_scale);
+  // colour of the dark/bright mask pixels
+  float mask_dark_weight   = 1.0 - mask_strength;
+  float mask_bright_weight = mask_strength * mask_brightboost;
+  vec3 color_dark_triad = mask_dark_weight * beam_result + mask_bright_weight * beam_result * beam_result;
+  float inv_bright_scale = 1.0 / mask_bright_scale;
+  float inv_bright_sub1 = inv_bright_scale - 1.0;
+  vec3  inv_bright_avg = vec3(inv_bright_scale * mask_avg_factor);
   // colour of the bright mask pixels
-  vec3 chi = ifb_aper * mul_res - ifb_sub1 * clow;
+  vec3 color_bright_triad = inv_bright_avg * beam_result - inv_bright_sub1 * color_dark_triad;
 
-  vec3 cout_lin = mix(clow, chi, mask.rgb);  // linear-space output before monitor gamma
-  vec3 cout;                                 // encoded once, at the very end
+  vec3 out_linear = mix(color_dark_triad, color_bright_triad, mask.rgb);  // linear-space output before monitor gamma
+  vec3 out_encoded;                                 // encoded once, at the very end
 
-  // phosphor afterglow: FIR tail over PREV1..PREV4, weight = amplitude * k^(-power)
+  // phosphor afterglow: FIR phosphor_tail over PREV1..PREV4, weight = amplitude * k^(-power)
   if (phosphor_persistence > 0.001) {
     vec2 xy_prev = xy;                                  // reuse main-frame pixel grid
 
     // reuse the shadow mask & aperture already computed for this pixel
-    vec3 wmask = mask.rgb;
+    vec3 mask_reused = mask.rgb;
 
-    vec3 tail = vec3(0.0, 0.0, 0.0);
-    float amp = phosphor_persistence;
+    vec3 phosphor_tail = vec3(0.0, 0.0, 0.0);
+    float phosphor_amp = phosphor_persistence;
 
     // per-frame decay k^(-power) for k = 2,3,4,5, computed with one vectorised pow
-    vec4 decv = amp * pow(vec4(2.0, 3.0, 4.0, 5.0), vec4(-phosphor_decay));
+    vec4 phosphor_decay_vec = phosphor_amp * pow(vec4(2.0, 3.0, 4.0, 5.0), vec4(-phosphor_decay));
 
-    // History afterglow: 1 tap per frame at the main-beam centre. The 4-frame
-    // temporal FIR already blurs enough; no spatial bilinear needed.
+    // History afterglow: 1 tap per frame at the main-beam centre
     #define PHOS_FRAME(SAMP, DECAY) \
     { \
-        vec4 pc  = TEX2D_sampler(xy_prev, tex_ratio, (SAMP)); \
-        vec3 mres = pc.rgb; \
-        vec3 cl_p = ap_dark*mres + ap_bright*mres*mres; \
-        vec3 ch_p = ifb_aper*mres - ifb_sub1*cl_p; \
-        tail += mix(cl_p, ch_p, wmask) * (DECAY); \
+        vec4 prev_pixel  = sample_linear_sampler(xy_prev, tex_ratio, (SAMP)); \
+        vec3 phos_prev = prev_pixel.rgb; \
+        vec3 phos_dark = mask_dark_weight*phos_prev + mask_bright_weight*phos_prev*phos_prev; \
+        vec3 phos_bright = inv_bright_avg*phos_prev - inv_bright_sub1*phos_dark; \
+        phosphor_tail += mix(phos_dark, phos_bright, mask_reused) * (DECAY); \
     }
 
-    PHOS_FRAME(PREV1, decv.x)
-    PHOS_FRAME(PREV2, decv.y)
-    PHOS_FRAME(PREV3, decv.z)
-    PHOS_FRAME(PREV4, decv.w)
+    PHOS_FRAME(PREV1, phosphor_decay_vec.x)
+    PHOS_FRAME(PREV2, phosphor_decay_vec.y)
+    PHOS_FRAME(PREV3, phosphor_decay_vec.z)
+    PHOS_FRAME(PREV4, phosphor_decay_vec.w)
 
     #undef PHOS_FRAME
 
     // phosphor tail added in linear light, before monitor gamma
-    cout_lin += tail;
-    cout = pow(clamp(cout_lin, 0.0, 1.0), vec3(1.0 / display_gamma));
+    out_linear += phosphor_tail;
+    out_encoded = pow(clamp(out_linear, 0.0, 1.0), vec3(1.0 / display_gamma));
   }
   else
   {
-    // same clamp as the phosphor branch above, so enabling/disabling the
-    // afterglow does not change how over-range values are encoded
-    cout = pow(clamp(cout_lin, 0.0, 1.0), vec3(1.0 / display_gamma));
+    // same clamp as the phosphor branch above
+    out_encoded = pow(clamp(out_linear, 0.0, 1.0), vec3(1.0 / display_gamma));
   }
 
   // color_saturation: Rec.601 luminance-preserving blend (1.0 = unchanged)
-  float y_n = 0.299*cout.r + 0.587*cout.g + 0.114*cout.b;
-  cout = clamp(mix(vec3(y_n, y_n, y_n), cout, color_saturation),
+  float luma_601 = 0.299*out_encoded.r + 0.587*out_encoded.g + 0.114*out_encoded.b;
+  out_encoded = clamp(mix(vec3(luma_601, luma_601, luma_601), out_encoded, color_saturation),
                vec3(0.0, 0.0, 0.0), vec3(1.0, 1.0, 1.0));
 
   // Colour adjust; all knobs neutral by default.
@@ -866,23 +843,23 @@ float4 main_fragment
 
   // 1. NTSC colour space
   if (ntsc_chroma > 0.01)
-      cout = lerp(cout, NTSCtoSRGB(cout), ntsc_chroma);
+      out_encoded = lerp(out_encoded, ntsc_to_srgb(out_encoded), ntsc_chroma);
 
   // 2+3. black level (IRE) + exposure (affine scale/offset)
-  float blk_v    = black_level_ire * 0.01;
-  float blk_exp  = (100.0 / (100.0 - black_level_ire)) * exposure;
-  cout = clamp((cout - vec3(blk_v)) * blk_exp, ZERO3, ONE3);
+  float black_offset    = black_level_ire * 0.01;
+  float black_exp_gain  = (100.0 / (100.0 - black_level_ire)) * exposure;
+  out_encoded = clamp((out_encoded - vec3(black_offset)) * black_exp_gain, ZERO3, ONE3);
 
   // 4. colour temperature (Rec.709 luminance preserving)
   if (abs(color_temp_k) > 0.5)
   {
-      vec3 wp = colourTempToRGB(6500.0 + color_temp_k);
-      vec3 col_ct = cout * wp;
-      float luma_in  = dot(cout,   LUMA709);
-      float luma_out = dot(col_ct, LUMA709);
-      col_ct *= luma_in / max(luma_out, 1e-5);
-      cout = clamp(col_ct, ZERO3, ONE3);
+      vec3 white_point = kelvin_to_rgb(6500.0 + color_temp_k);
+      vec3 color_temp_rgb = out_encoded * white_point;
+      float luma_before  = dot(out_encoded,   LUMA709);
+      float luma_after = dot(color_temp_rgb, LUMA709);
+      color_temp_rgb *= luma_before / max(luma_after, 1e-5);
+      out_encoded = clamp(color_temp_rgb, ZERO3, ONE3);
   }
 
-  return vec4(cout, 1.0);
+  return vec4(out_encoded, 1.0);
 }

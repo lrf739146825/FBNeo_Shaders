@@ -10,6 +10,7 @@ I. Parameter Quick Reference
   mask_pattern                  1  1~24              1  Mask pattern (1-24), see section IV
   mask_strength               0.4  0~1            0.05  Mask triad darkness
   mask_brightboost            0.5  0~1            0.05  Mask triad brightness boost
+  mask_scale                    1  1~8               1  Mask cell integer scale (see section IV)
   ■ Gamma & Luminance
   crt_gamma                   2.2  0.7~4          0.05  CRT input gamma (decode)
   display_gamma               2.2  0.7~4          0.05  Display output gamma (encode)
@@ -100,8 +101,10 @@ IV. Mask Pattern Reference
      11   delta 1x4x1 (RGB)                            23   black & white aperture (4K)
      12   delta 2x4x1 (RGB)                            24   shadow mask
 
-The mask tiles on the output pixel grid (no scaling), so a higher resolution makes the pattern
-finer: 1-10 stay legible at 1080p, whereas 2160p needs larger cells (about 14+).
+The mask tiles on the output pixel grid and is scaled by mask_scale. At mask_scale=1, one mask
+cell = one output pixel (default, identical to the original behaviour); set to 2/3/4/6/8 to
+enlarge the cell by that integer factor (good for 1440p/4K+ displays to keep the pattern
+visible). Integer values avoid moiré.
 A larger number usually means a larger cell; RBG / BGR swaps the subpixel order (R and B
 exchanged).
 
