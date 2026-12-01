@@ -25,7 +25,7 @@
 #pragma parameter aspect_y             "Screen Aspect Ratio Y"          0.75   0.3     1.0    0.01
 #pragma parameter phosphor_decay       "Phosphor Decay Speed"           2.2    2.0     3.0    0.05
 #pragma parameter phosphor_persistence "Phosphor Persistence"           0.02   0.0     0.2    0.01
-#pragma parameter interlace_sim        "Interlace Simulation Enable"    1.0    0.0     1.0    1.0
+#pragma parameter interlace_sim        "Interlace Simulation Enable"    0.0    0.0     1.0    1.0
 #pragma parameter motion_blur          "Motion Blur"                    0.0    0.0     1.0    1.0
 #pragma parameter color_saturation     "Color Saturation"               1.0    0.0     2.0    0.05
 #pragma parameter ntsc_blend           "NTSC Color Space"               0.8    0.0     1.0    0.1
@@ -58,7 +58,7 @@ uniform float aspect_x             = 1.0;
 uniform float aspect_y             = 0.75;
 uniform float phosphor_decay       = 2.2;
 uniform float phosphor_persistence = 0.02;
-uniform float interlace_sim        = 1.0;
+uniform float interlace_sim        = 0.0;
 uniform float motion_blur          = 0.0;
 uniform float color_saturation     = 1.0;
 uniform float ntsc_blend           = 0.8;
@@ -148,9 +148,8 @@ vec3 kelvin_to_rgb(float temperature)
       1.0, 1.3302673723350029, 1.8993753891711275);
   }
 
-  vec3 temp_vec = vec3(temperature, temperature, temperature);
-  vec3 wp_unclamped = clamp(kelvin_m[0] / (temp_vec + kelvin_m[1]) + kelvin_m[2],
-                            vec3(0.0, 0.0, 0.0), vec3(1.0, 1.0, 1.0));
+  vec3 wp_unclamped = clamp(kelvin_m[0] / (vec3(temperature) + kelvin_m[1]) + kelvin_m[2],
+                            ZERO3, ONE3);
   return lerp(wp_unclamped, vec3(1.0, 1.0, 1.0), smoothstep(1000.0, 0.0, temperature));
 }
 
@@ -653,10 +652,22 @@ vec4 scanline_weights(float distance, vec4 color)
 
 // sample + gamma-decode a pass texture.
 // underscan: 0/1 gate; decode RGB only.
+
+// 3-tap oversampled scanline beam for one source row; offset = oversample_y/3
+vec4 beam_3tap(float dist, float offset, vec4 row_col)
+{
+  float d0 = abs(dist);
+  float dp = abs(dist + offset);
+  float dm = abs(dist - offset);
+  return (scanline_weights(d0, row_col)
+        + scanline_weights(dp, row_col)
+        + scanline_weights(dm, row_col)) * (1.0 / 3.0);
+}
+
 vec4 sample_linear_sampler(vec2 uv, vec2 tex_ratio, sampler2D samp)
 {
   vec2 underscan = step(vec2(0.0,0.0),uv) * step(vec2(0.0,0.0),vec2(1.0,1.0)-uv);
-  vec4 texel_raw = tex2D(samp, vec2(uv.x*tex_ratio.x, uv.y*tex_ratio.y));
+  vec4 texel_raw = tex2D(samp, uv*tex_ratio);
   return vec4(pow(texel_raw.rgb, vec3(crt_gamma)) * (underscan.x*underscan.y), texel_raw.a);
 }
 
@@ -668,7 +679,7 @@ vec4 sample_linear(vec2 uv, vec2 tex_ratio)
 vec3 sample_halation_blur(vec2 uv, vec2 tex_ratio)
 {
   vec2 u = step(vec2(0.0,0.0),uv) * step(vec2(0.0,0.0),vec2(1.0,1.0)-uv);
-  vec3 halation_base = pow(tex2D(decal, vec2(uv.x*tex_ratio.x, uv.y*tex_ratio.y)).rgb, vec3(crt_gamma));
+  vec3 halation_base = pow(tex2D(decal, uv*tex_ratio).rgb, vec3(crt_gamma));
   // blur radius in source-pixel units, halation_width normalised to 320px source width
   float halation_sigma = halation_width / 320.0;
   uv = min(uv, vec2(1.0,1.0)-uv) * vec2(aspect_x, aspect_y) * vec2(1.0/halation_sigma, 1.0/halation_sigma);
@@ -696,8 +707,8 @@ float4 main_fragment
   vec2 tilt_sin = vec2(sin(tilt_rad.x), sin(tilt_rad.y));
   vec2 tilt_cos = vec2(cos(tilt_rad.x), cos(tilt_rad.y));
   vec3 curv_stretch = maxscale(tilt_sin, tilt_cos);
-  // interlace detect: enable 2x vertical offset when output height >= 400 (upstream default)
-  vec2 il_factor = vec2(1.0, clamp(floor(IN.video_size.y/(floor(interlace_sim + 0.5) == 1 ? 400.0 : 1000.0)),
+  // interlace detect: enable 2x vertical offset when source height >= 400 (upstream threshold 200)
+  vec2 il_factor = vec2(1.0, clamp(floor(IN.video_size.y/(floor(interlace_sim + 0.5) == 1 ? 200.0 : 1000.0)),
                                    1.0, 2.0));
   vec2 src_step = vec2(il_factor.x/src_size.x, il_factor.y/src_size.y);
 
@@ -803,17 +814,11 @@ float4 main_fragment
   }
 
   // beam w_row0: 3-tap vertical oversample when downscaling, native source-pixel distance
-  const float INV3 = 1.0 / 3.0;
-  float beam_offset_y = INV3 * oversample_y;
+  float beam_offset_y = (1.0 / 3.0) * oversample_y;
 
-  // 3-tap-oversampled beam weight for one row
-  #define BEAM_W(DIST, ROW) ( \
-      scanline_weights(abs((DIST)),            (ROW)) + \
-      scanline_weights(abs((DIST) + beam_offset_y), (ROW)) + \
-      scanline_weights(abs((DIST) - beam_offset_y), (ROW)) ) * INV3
 
-  vec4 w_row0 = BEAM_W(px_fract.y,        row0_color);
-  vec4 w_row1 = BEAM_W(1.0 - px_fract.y,  row1_color);
+  vec4 w_row0 = beam_3tap(px_fract.y, beam_offset_y, row0_color);
+  vec4 w_row1 = beam_3tap(1.0 - px_fract.y, beam_offset_y, row1_color);
 
   // Vertical glow spill: symmetrical unit-sum energy bleed between adjacent scanlines;
   // active when pixel_glow > 0.
@@ -827,7 +832,6 @@ float4 main_fragment
 
   // two-row beam weighting (unnormalised)
   vec3 beam_result = (row0_color * w_row0 + row1_color * w_row1).rgb;
-  #undef BEAM_W
 
   // halation and screen corners
   if (halation > 0.001)
@@ -894,12 +898,8 @@ float4 main_fragment
 
     // phosphor tail added in linear light, before monitor gamma
     out_linear += phosphor_tail;
-    out_encoded = pow(clamp(out_linear, 0.0, 1.0), vec3(1.0 / display_gamma));
   }
-  else {
-    // same clamp as the phosphor branch above
-    out_encoded = pow(clamp(out_linear, 0.0, 1.0), vec3(1.0 / display_gamma));
-  }
+  out_encoded = pow(clamp(out_linear, 0.0, 1.0), vec3(1.0 / display_gamma));
 
   // color_saturation: Rec.601 luminance-preserving blend (1.0 = unchanged)
   float luma_601 = 0.299*out_encoded.r + 0.587*out_encoded.g + 0.114*out_encoded.b;

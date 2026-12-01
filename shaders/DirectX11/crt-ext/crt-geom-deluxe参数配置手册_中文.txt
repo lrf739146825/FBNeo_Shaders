@@ -34,9 +34,9 @@
   aspect_x                      1  0.3~1          0.01  屏幕宽高比 X
   aspect_y                   0.75  0.3~1          0.01  屏幕宽高比 Y
   ■ 余辉 / 隔行 / 运动 / Phosphor & Motion
-  phosphor_decay              2.2  2.0~3          0.05  余辉衰减速度
+  phosphor_decay              2.2  2~3            0.05  余辉衰减速度
   phosphor_persistence       0.02  0~0.2          0.01  余辉残留强度
-  interlace_sim                 1  0~1               1  隔行模拟开关（信号高度≥400）
+  interlace_sim                 0  0~1               1  隔行模拟开关（信号高度≥400）
   motion_blur                   0  0~1               1  运动模糊
   ■ 色彩与曝光 / Color & Exposure
   color_saturation              1  0~2            0.05  色彩饱和度
@@ -60,6 +60,7 @@
   暖色调 / 冷色调           ->  color_temp_k -500~-1500 偏暖；+500~+1500 偏冷
   NTSC 色彩过重             ->  ntsc_blend 降到 0.4~0.6，或设 0 关闭
   拖尾 / 重影               ->  phosphor_persistence 降到 0.01、motion_blur = 0
+  480i 源想看隔行           ->  interlace_sim = 1（仅源高≥400 有效，默认关）
 
 【三、整体配方】
 
